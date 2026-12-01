@@ -62,6 +62,44 @@ class Kurir(db.Model):
     lozinka = db.Column(db.String(255), nullable=False)
 
 
+class Mesto(db.Model):
+    __tablename__ = "mesto"
+    sifra_mesta = db.Column(db.Integer, primary_key=True)
+    naziv_mesta = db.Column(db.String(100), nullable=False)
+    postanski_broj = db.Column(db.String(10), nullable=False, unique=True)
+    sifra_zone = db.Column(db.Integer, db.ForeignKey(
+        "zona.sifra_zone"), nullable=False)
+
+
+class Klijent(db.Model):
+    __tablename__ = "klijent"
+    sifra_klijenta = db.Column(db.Integer, primary_key=True)
+    ime = db.Column(db.String(50), nullable=False)
+    prezime = db.Column(db.String(50), nullable=False)
+    adresa = db.Column(db.String(100), nullable=False)
+    telefon = db.Column(db.String(20), nullable=False)
+    korisnicko_ime = db.Column(db.String(50), nullable=False, unique=True)
+    lozinka = db.Column(db.String(255), nullable=False)
+    email = db.Column(db.String(100), nullable=False, unique=True)
+    sifra_mesta = db.Column(db.Integer, db.ForeignKey(
+        "mesto.sifra_mesta"), nullable=False)
+
+    mesto = db.relationship("Mesto")
+
+
+class Primalac(db.Model):
+    __tablename__ = "primalac"
+    sifra_primaoca = db.Column(db.Integer, primary_key=True)
+    ime = db.Column(db.String(50), nullable=False)
+    prezime = db.Column(db.String(50), nullable=False)
+    adresa = db.Column(db.String(100), nullable=False)
+    telefon = db.Column(db.String(20), nullable=False)
+    sifra_mesta = db.Column(db.Integer, db.ForeignKey(
+        "mesto.sifra_mesta"), nullable=False)
+
+    mesto = db.relationship("Mesto")
+
+
 @app.cli.command("init-db")
 def init_db():
     db.create_all()
