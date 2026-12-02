@@ -71,6 +71,8 @@ class Mesto(db.Model):
     sifra_zone = db.Column(db.Integer, db.ForeignKey(
         "zona.sifra_zone"), nullable=False)
 
+    zona = db.relationship("Zona")
+
 
 class Klijent(db.Model):
     __tablename__ = "klijent"
@@ -161,6 +163,47 @@ class Dodela(db.Model):
 
     posiljka = db.relationship("Posiljka", backref="dodele")
     kurir = db.relationship("Kurir")
+
+
+class Cenovnik(db.Model):
+    __tablename__ = "cenovnik"
+    sifra_cenovnika = db.Column(db.Integer, primary_key=True)
+    sifra_tipa_dostave = db.Column(db.Integer, db.ForeignKey(
+        "tip_dostave.sifra_tipa_dostave"), nullable=False)
+    tezina_od = db.Column(db.Numeric(8, 2), nullable=False)
+    tezina_do = db.Column(db.Numeric(8, 2), nullable=False)
+    cena = db.Column(db.Numeric(8, 2), nullable=False)
+
+    tip_dostave = db.relationship("TipDostave")
+
+
+class Racun(db.Model):
+    __tablename__ = "racun"
+    sifra_racuna = db.Column(db.Integer, primary_key=True)
+    sifra_posiljke = db.Column(db.Integer, db.ForeignKey(
+        "posiljka.sifra_posiljke"), nullable=False, unique=True)
+    sifra_cenovnika = db.Column(db.Integer, db.ForeignKey(
+        "cenovnik.sifra_cenovnika"), nullable=False)
+    datum_izdavanja = db.Column(
+        db.DateTime, nullable=False, default=datetime.now)
+    iznos = db.Column(db.Numeric(8, 2), nullable=False)
+    datum_uplate = db.Column(db.DateTime, nullable=True)
+
+    posiljka = db.relationship(
+        "Posiljka", backref=db.backref("racun", uselist=False))
+    cenovnik = db.relationship("Cenovnik")
+
+
+class Otkupnina(db.Model):
+    __tablename__ = "otkupnina"
+    sifra_posiljke = db.Column(db.Integer, db.ForeignKey(
+        "posiljka.sifra_posiljke"), primary_key=True, autoincrement=False)
+    iznos = db.Column(db.Numeric(8, 2), nullable=False)
+    datum_naplate = db.Column(db.DateTime, nullable=True)
+    datum_isplate = db.Column(db.DateTime, nullable=True)
+
+    posiljka = db.relationship(
+        "Posiljka", backref=db.backref("racun", uselist=False))
 
 
 @app.cli.command("init-db")
