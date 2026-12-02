@@ -2,6 +2,7 @@ from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf import CSRFProtect
 from sqlalchemy import URL
+from datetime import datetime
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "kurirska-sluzba-razvoj-kljuc-2026"
@@ -77,12 +78,12 @@ class Klijent(db.Model):
     ime = db.Column(db.String(50), nullable=False)
     prezime = db.Column(db.String(50), nullable=False)
     adresa = db.Column(db.String(100), nullable=False)
-    telefon = db.Column(db.String(20), nullable=False)
-    korisnicko_ime = db.Column(db.String(50), nullable=False, unique=True)
-    lozinka = db.Column(db.String(255), nullable=False)
-    email = db.Column(db.String(100), nullable=False, unique=True)
     sifra_mesta = db.Column(db.Integer, db.ForeignKey(
         "mesto.sifra_mesta"), nullable=False)
+    telefon = db.Column(db.String(20), nullable=False)
+    email = db.Column(db.String(100), nullable=False, unique=True)
+    korisnicko_ime = db.Column(db.String(50), nullable=False, unique=True)
+    lozinka = db.Column(db.String(255), nullable=False)
 
     mesto = db.relationship("Mesto")
 
@@ -93,17 +94,45 @@ class Primalac(db.Model):
     ime = db.Column(db.String(50), nullable=False)
     prezime = db.Column(db.String(50), nullable=False)
     adresa = db.Column(db.String(100), nullable=False)
-    telefon = db.Column(db.String(20), nullable=False)
     sifra_mesta = db.Column(db.Integer, db.ForeignKey(
         "mesto.sifra_mesta"), nullable=False)
+    telefon = db.Column(db.String(20), nullable=False)
 
     mesto = db.relationship("Mesto")
+
+
+class Posiljka(db.Model):
+    __tablename__ = "posiljka"
+    sifra_posiljke = db.Column(db.Integer, primary_key=True)
+    sifra_klijenta = db.Column(db.Integer, db.ForeignKey(
+        "klijent.sifra_klijenta"), nullable=False)
+    sifra_primaoca = db.Column(db.Integer, db.ForeignKey(
+        "primalac.sifra_primaoca"), nullable=False)
+    sifra_tipa_dostave = db.Column(db.Integer, db.ForeignKey(
+        "tip_dostave.sifra_tipa_dostave"), nullable=False)
+    sifra_dispecera = db.Column(db.Integer, db.ForeignKey(
+        "dispecer.sifra_dispecera"), nullable=True)
+    datum_kreiranja = db.Column(
+        db.DateTime, nullable=False, default=datetime.now)
+    datum_odobrenja = db.Column(db.DateTime, nullable=True)
+
+    klijent = db.relationship("Klijent")
+    primalac = db.relationship("Primalac")
+    tip_dostave = db.relationship("TipDostave")
+    dispecer = db.relationship("Dispecer")
 
 
 @app.cli.command("init-db")
 def init_db():
     db.create_all()
     print("Tabele napravljene")
+
+
+@app.cli.command("reset-db")
+def reset_db():
+    db.drop_all()
+    db.create_all()
+    print("Baza je resetovana")
 
 
 @app.route("/")
