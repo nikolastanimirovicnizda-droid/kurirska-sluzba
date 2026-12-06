@@ -4,6 +4,7 @@ from flask_wtf import CSRFProtect
 from sqlalchemy import URL
 from datetime import datetime
 from werkzeug.security import generate_password_hash, check_password_hash
+from flask import Flask, render_template
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "kurirska-sluzba-razvoj-kljuc-2026"
@@ -275,4 +276,4 @@ def primer_podaci():
 
 @app.route("/")
 def pocetna():
-    return "Kurirska sluzba radi"
+    return render_template("pocetna.html")
