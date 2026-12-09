@@ -1,17 +1,18 @@
-from flask import Flask
+import os
+from datetime import datetime
+
+from flask import Flask, render_template, request, redirect, url_for, flash, session
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf import CSRFProtect
 from sqlalchemy import URL
-from datetime import datetime
 from werkzeug.security import generate_password_hash, check_password_hash
-from flask import Flask, render_template
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "kurirska-sluzba-razvoj-kljuc-2026"
+app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 app.config["SQLALCHEMY_DATABASE_URI"] = URL.create(
     "mysql+pymysql",
     username="kurirska",
-    password="Nikola112534",
+    password=os.environ["DB_PASSWORD"],
     host="127.0.0.1",
     port=3306,
     database="kurirska_sluzba",
@@ -277,3 +278,36 @@ def primer_podaci():
 @app.route("/")
 def pocetna():
     return render_template("pocetna.html")
+
+
+@app.route("/prijava", methods=["GET", "POST"])
+def prijava():
+    if request.method == "POST":
+        korisnicko_ime = request.form.get("korisnicko_ime", "").strip()
+        lozinka = request.form.get("lozinka", "")
+
+        for model, uloga, kolona_sifre in [
+            (Klijent, "klijent", "sifra_klijenta"),
+            (Dispecer, "dispecer", "sifra_dispecera"),
+            (Kurir, "kurir", "sifra_kurira"),
+        ]:
+            korisnik = db.session.scalars(
+                db.select(model).where(model.korisnicko_ime == korisnicko_ime)
+            ).first()
+            if korisnik and check_password_hash(korisnik.lozinka, lozinka):
+                session.clear()
+                session["uloga"] = uloga
+                session["sifra"] = getattr(korisnik, kolona_sifre)
+                session["ime"] = korisnik.ime
+                flash(f"Dobro došli, {korisnik.ime}!")
+                return redirect(url_for("pocetna"), code=303)
+
+        flash("Pogrešno korisničko ime ili lozinka.")
+    return render_template("prijava.html")
+
+
+@app.route("/odjava", methods=["POST"])
+def odjava():
+    session.clear()
+    flash("Odjavljeni ste.")
+    return redirect(url_for("pocetna"), code=303)

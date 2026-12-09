@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %} Prijava {% endblock %}
+
+{% block content %}
+    <h1>Prijava</h1>
+
+    <form method="post" action="{{ url_for('prijava') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <p>
+            <label>Korisničko ime
+                <input type="text" name="korisnicko_ime" required>
+            </label>
+        </p>
+        <p>
+            <label>Lozinka
+                <input type="password" name="lozinka" required>
+            </label>
+        </p>
+
+        <button type="submit">Prijavi se</button>
+    </form>
+
+{% endblock %}
