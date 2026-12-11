@@ -128,3 +128,18 @@ def odjava():
     session.clear()
     flash("Odjavljeni ste.")
     return redirect(url_for("pocetna"), code=303)
+
+
+@app.route("/moje-posiljke")
+def moje_posiljke():
+    if session.get("uloga") != "klijent":
+        flash("Ova stranica je dostupna samo prijavljenim klijentima.")
+        return redirect(url_for("prijava"), code=303)
+
+    upit = (db.select(Posiljka)
+            .where(Posiljka.sifra_klijenta == session["sifra"])
+            .order_by(Posiljka.datum_kreiranja.desc()))
+
+    posiljke = db.session.scalars(upit).all()
+
+    return render_template("moje_posiljke.html", posiljke=posiljke)

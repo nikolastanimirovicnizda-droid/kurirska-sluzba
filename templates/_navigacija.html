@@ -2,6 +2,11 @@
     <a href="{{ url_for('pocetna') }}">Početna</a>
 
     {% if session.get("uloga") %}
+
+    {% if session.get("uloga") == "klijent" %}
+    <a href="{{ url_for('moje_posiljke') }}">Moje pošiljke</a>
+    {% endif %}
+
     <span>Prijavljeni ste kao {{ session["ime"] }} ({{ session["uloga"] }})</span>
     <form method="post" action = "{{ url_for('odjava') }}" style="display: inline;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -10,4 +15,6 @@
 {% else %}
     <a href="{{ url_for('prijava') }}">Prijava</a>
 {% endif %}
+
+
 </nav>

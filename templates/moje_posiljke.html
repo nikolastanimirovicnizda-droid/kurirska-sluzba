@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Moje pošiljke{% endblock %}
+
+{% block content %}
+    <h1>Moje pošiljke</h1>
+
+    <table>
+        <tr>
+            <th>Šifra</th>
+            <th>Primalac</th>
+            <th>Tip dostave</th>
+            <th>Datum kreiranja</th>
+            <th>Odobrenje</th>
+        </tr>
+        {% for p in posiljke %}
+        <tr>
+            <td>{{ p.sifra_posiljke }}</td>
+            <td>{{ p.primalac.ime }} {{ p.primalac.prezime }}</td>
+            <td>{{ p.tip_dostave.naziv_tipa }}</td>
+            <td>{{ p.datum_kreiranja.strftime("%d.%m.%Y. %H:%M") }}</td>
+            <td>
+                {% if p.datum_odobrenja %}Odobrena{% else %}Čeka odobrenje{% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="5">Još nemate pošiljki.</td>
+        </tr>
+        {% endfor %}
+    </table>
+{% endblock %}
