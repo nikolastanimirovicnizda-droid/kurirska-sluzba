@@ -10,6 +10,7 @@ from models import (db, StatusPosiljke, Zona, TipDostave, Dispecer, Kurir, Mesto
                     Cenovnik, Racun, Otkupnina)
 from decimal import Decimal, InvalidOperation
 from sqlalchemy.exc import SQLAlchemyError
+from flask import abort
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
@@ -285,3 +286,16 @@ def nova_posiljka():
                 return redirect(url_for("moje_posiljke"), code=303)
 
     return render_template("nova_posiljka.html", mesta=mesta, tipovi=tipovi, greske=greske, forma=request.form)
+
+
+@app.route("/posiljka/<int:sifra_posiljke>")
+def detalji_posiljke(sifra_posiljke):
+    if session.get("uloga") != "klijent":
+        flash("Ova stranica je dostupna samo prijavljenim korisnicima.")
+        return redirect(url_for("prijava"), code=303)
+
+    posiljka = db.get_or_404(Posiljka, sifra_posiljke)
+    if posiljka.sifra_klijenta != session["sifra"]:
+        abort(404)
+
+    return render_template("detalji_posiljke.html", posiljka=posiljka)

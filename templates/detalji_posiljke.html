@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Pošiljka br. {{ posiljka.sifra_posiljke }}{% endblock %}
+
+{% block content %}
+    {% set istorija = posiljka.istorija | sort(attribute="datum_vreme") %}
+
+    <h1>Pošiljka br. {{ posiljka.sifra_posiljke }}</h1>
+    <p>Trenutni status: <strong>{{ istorija[-1].status.naziv_statusa }}</strong></p>
+
+    <h2>Primalac</h2>
+    <p>
+        {{ posiljka.primalac.ime }} {{ posiljka.primalac.prezime}}<br>
+        {{ posiljka.primalac.adresa }}, {{ posiljka.primalac.mesto.naziv_mesta }}
+        ({{ posiljka.primalac.mesto.postanski_broj }})<br>
+        Telefon: {{ posiljka.primalac.telefon }}
+    </p>
+
+    <h2>Dostava</h2>
+    <p>
+        Tip dostave: {{ posiljka.tip_dostave.naziv_tipa }}<br>
+        Kreirana: {{ posiljka.datum_kreiranja.strftime("%d.%m.%Y. %H:%M") }}<br>
+        {% if posiljka.datum_odobrenja %}
+            Odobrena: {{ posiljka.datum_odobrenja.strftime("%d.%m.%Y. %H:%M") }}
+        {% else %}
+            Čeka odobrenje dispečera.
+        {% endif %}
+    </p>
+
+    <h2>Paketi</h2>
+    <table>
+        <tr>
+            <th>Rb.</th><th>Težina (kg)</th><th>Dimenzije (cm)</th><th>Opis</th>
+        </tr>
+        {% for p in posiljka.paketi %}
+        <tr>
+            <td>{{ p.sifra_paketa }}</td>
+            <td>{{ p.tezina_kg }}</td>
+            <td>{{ p.duzina_cm }} × {{ p.sirina_cm }} × {{ p.visina_cm }}</td>
+            <td>{{ p.opis_sadrzaja or "-" }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <h2>Istorija statusa</h2>
+    <table>
+        <tr>
+            <th>Vreme</th><th>Status</th><th>Napomena</th>
+        </tr>
+        {% for zapis in istorija %}
+        <tr>
+            <td>{{ zapis.datum_vreme.strftime("%d.%m.%Y. %H:%M") }}</td>
+            <td>{{ zapis.status.naziv_statusa }}</td>
+            <td>{{ zapis.napomena or "" }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <h2>Račun</h2>
+    <p>
+        Iznos: {{ posiljka.racun.iznos }} din<br>
+        {% if posiljka.racun.datum_uplate %}
+            Plaćeno: {{ posiljka.racun.datum_uplate.strftime("%d.%m.%Y.") }}
+        {% else %}
+            Nije plaćeno.
+        {% endif %}
+    </p>
+
+    {% if posiljka.otkupnina %}
+        <h2>Otkupnina</h2>
+        <p>Iznos koji primalac plaća pri preuzimanju: {{ posiljka.otkupnina.iznos }} din</p>
+    {% endif %}
+
+    <p><a href="{{ url_for('moje_posiljke') }}">← Nazad na moje pošiljke</p>
+    
+{% endblock %}

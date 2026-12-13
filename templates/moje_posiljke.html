@@ -17,7 +17,11 @@
         </tr>
         {% for p in posiljke %}
         <tr>
-            <td>{{ p.sifra_posiljke }}</td>
+            <td>
+                <a href="{{ url_for('detalji_posiljke', sifra_posiljke=p.sifra_posiljke) }}">
+                    {{ p.sifra_posiljke }}
+                </a>
+            </td>
             <td>{{ p.primalac.ime }} {{ p.primalac.prezime }}</td>
             <td>{{ p.tip_dostave.naziv_tipa }}</td>
             <td>{{ p.datum_kreiranja.strftime("%d.%m.%Y. %H:%M") }}</td>
