@@ -8,6 +8,8 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from models import (db, StatusPosiljke, Zona, TipDostave, Dispecer, Kurir, Mesto,
                     Klijent, Primalac, Posiljka, Paket, IstorijaStatusa, Dodela,
                     Cenovnik, Racun, Otkupnina)
+from decimal import Decimal, InvalidOperation
+from sqlalchemy.exc import SQLAlchemyError
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
@@ -24,6 +26,28 @@ app.config["SQLALCHEMY_DATABASE_URI"] = URL.create(
 
 db.init_app(app)
 csrf = CSRFProtect(app)
+
+
+def u_broj(tekst):
+    tekst = tekst.strip().replace(",", ".")
+    if not tekst:
+        return None
+    try:
+        broj = Decimal(tekst)
+    except InvalidOperation:
+        raise ValueError(tekst)
+    if not broj.is_finite():
+        raise ValueError(tekst)
+    return broj
+
+
+def pronadji_cenu(sifra_tipa_dostave, ukupno_kg):
+    upit = db.select(Cenovnik).where(
+        Cenovnik.sifra_tipa_dostave == sifra_tipa_dostave,
+        Cenovnik.tezina_od < ukupno_kg,
+        Cenovnik.tezina_do >= ukupno_kg
+    )
+    return db.session.scalars(upit).first()
 
 
 @app.cli.command("init-db")
@@ -143,3 +167,121 @@ def moje_posiljke():
     posiljke = db.session.scalars(upit).all()
 
     return render_template("moje_posiljke.html", posiljke=posiljke)
+
+
+@app.route("/nova-posiljka", methods=["GET", "POST"])
+def nova_posiljka():
+    if session.get("uloga") != "klijent":
+        flash("Ova stranica je dostupna samo prijavljenim klijentima.")
+        return redirect(url_for("prijava"), code=303)
+
+    mesta = db.session.scalars(
+        db.select(Mesto).order_by(Mesto.naziv_mesta)).all()
+    tipovi = db.session.scalars(db.select(TipDostave)).all()
+
+    greske = []
+
+    if request.method == "POST":
+        ime = request.form.get("ime", "").strip()
+        prezime = request.form.get("prezime", "").strip()
+        adresa = request.form.get("adresa", "").strip()
+        telefon = request.form.get("telefon", "").strip()
+
+        for naziv, vrednost in [("Ime", ime), ("Prezime", prezime), ("Adresa", adresa), ("Telefon", telefon)]:
+
+            if not vrednost:
+                greske.append(f"{naziv} primaoca je obavezno polje.")
+
+        mesto = tip = None
+        try:
+            mesto = db.session.get(Mesto, int(
+                request.form.get("sifra_mesta", "")))
+            tip = db.session.get(TipDostave, int(
+                request.form.get("sifra_tipa_dostave", "")))
+        except ValueError:
+            pass
+        if mesto is None:
+            greske.append("Izabrano mesto ne postoji.")
+        if tip is None:
+            greske.append("Izabrani tip dostave ne postoji.")
+
+        paketi = []
+        popunjenih_redova = 0
+
+        for i in [1, 2, 3]:
+            polja = [request.form.get(f"{naziv}_{i}", "")
+                     for naziv in ("tezina", "duzina", "sirina", "visina")]
+            opis = request.form.get(f"opis_{i}", "").strip()
+            if not any(p.strip() for p in polja) and not opis:
+                continue
+            popunjenih_redova += 1
+            try:
+                tezina, duzina, sirina, visina = [u_broj(p) for p in polja]
+            except ValueError:
+                greske.append(
+                    f"Paket {i}: težina i dimenzije moraju biti brojevi.")
+                continue
+            if None in (tezina, duzina, sirina, visina):
+                greske.append(
+                    f"Paket {i}: unesite težinu i sve tri dimenzije.")
+            elif min(tezina, duzina, sirina, visina) <= 0:
+                greske.append(
+                    f"Paket {i}: težina i dimenzije moraju biti veće od nule.")
+            elif max(duzina, sirina, visina) > 300:
+                greske.append(
+                    f"Paket {i}: nijedna dimenzija ne sme biti veća od 300 cm.")
+            else:
+                paketi.append({"tezina_kg": tezina, "duzina_cm": duzina, "sirina_cm": sirina, "visina_cm": visina,
+                               "opis_sadrzaja": opis or None})
+
+        if popunjenih_redova == 0:
+            greske.append("Pošiljka mora imati bar jedan paket.")
+
+        try:
+            otkupnina = u_broj(request.form.get("otkupnina", ""))
+        except ValueError:
+            otkupnina = None
+            greske.append("Otkupnina mora biti broj.")
+        if otkupnina is not None and not 0 < otkupnina <= 500000:
+            greske.append(
+                "Otkupnina mora biti veća od 0 i najviše 500.000 din.")
+
+        cenovnik = None
+        if not greske:
+            ukupno_kg = sum(p["tezina_kg"] for p in paketi)
+            cenovnik = pronadji_cenu(tip.sifra_tipa_dostave, ukupno_kg)
+            if cenovnik is None:
+                greske.append(f"Ukupna težina {ukupno_kg} kg nije u cenovniku "
+                              "(najviše 30 kg po pošiljci).")
+
+        if not greske:
+            kreirana = db.session.scalars(
+                db.select(StatusPosiljke).where(
+                    StatusPosiljke.naziv_statusa == "Kreirana")
+            ).first()
+            primalac = Primalac(ime=ime, prezime=prezime, adresa=adresa,
+                                telefon=telefon, mesto=mesto)
+            posiljka = Posiljka(sifra_klijenta=session["sifra"],
+                                primalac=primalac, tip_dostave=tip)
+            db.session.add(posiljka)
+            for rb, podaci in enumerate(paketi, start=1):
+                db.session.add(
+                    Paket(posiljka=posiljka, sifra_paketa=rb, **podaci))
+            db.session.add(IstorijaStatusa(posiljka=posiljka, status=kreirana))
+            db.session.add(Racun(posiljka=posiljka, cenovnik=cenovnik,
+                                 iznos=cenovnik.cena + mesto.zona.doplata))
+
+            if otkupnina is not None:
+                db.session.add(Otkupnina(posiljka=posiljka, iznos=otkupnina))
+            try:
+                db.session.commit()
+            except SQLAlchemyError:
+                db.session.rollback()
+                greske.append(
+                    "Pošiljka nije sačuvana zbog greške u bazi. Pokušajte ponovo.")
+            else:
+                flash(f"Pošiljka br. {posiljka.sifra_posiljke} je kreirana. "
+                      f"Cena: {posiljka.racun.iznos} din.")
+                return redirect(url_for("moje_posiljke"), code=303)
+
+    return render_template("nova_posiljka.html", mesta=mesta, tipovi=tipovi, greske=greske, forma=request.form)

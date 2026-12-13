@@ -11,3 +11,18 @@
    dispecer / dispecer123 -> link "Moje pošiljke" se ne prikazuje u navigaciji
    kurir / kurir123 -> ručno otvorena adresa /moje-posiljke -> vraća na prijavu, poruka: "Ova stranica je dostupna samo prijavljenim klijentima."
    neprijavljen korisnik -> ručno otvorena adresa /moje-posiljke -> vraća na prijavu, ista poruka
+
+3. Nova pošiljka
+   Ekspres, Novi Sad, jedan paket 3,5 kg -> pošiljka kreirana, cena 850 din (700 + 150 doplata za Vojvodinu)
+   Standard, Beograd, dva paketa po 1 kg -> pošiljka kreirana, cena 350 din
+   Ekspres, [Beograd], dva paketa po 15 kg (ukupno tačno 30 kg) -> pošiljka kreirana, cena [1000] din (gornja granica)
+   Standard, [Beograd], dva paketa po 15 kg (ukupno tačno 30 kg) -> pošiljka kreirana, cena [700] din (gornja granica)
+   Ukupno 30,01 kg -> odbijeno, poruka: "Ukupna težina 30.01 kg nije u cenovniku (najviše 30 kg po pošiljci).", u bazi nije nastao novi zapis
+   Svi paketi prazni -> odbijeno, poruka: "Pošiljka mora imati bar jedan paket.", u bazi nije nastao novi zapis
+   Paket sa težinom 0 -> odbijeno, poruka: "Paket 1: težina i dimenzije moraju biti veće od nule.", u bazi nije nastao novi zapis
+   Paket sa težinom, bez dimenzija -> odbijeno, poruka: "Paket 1: unesite težinu i sve tri dimenzije.", u bazi nije nastao novi zapis
+   Prazno ime (bez required u HTML-u) -> odbijeno, poruka: "Ime primaoca je obavezno polje.", ostala polja ostaju popunjena
+   Otkupnina 1500 -> pošiljka kreirana, u tabeli otkupnina red sa iznosom 1500, datumi naplate i isplate prazni
+   Otkupnina prazna -> pošiljka kreirana, u tabeli otkupnina nema reda za tu pošiljku
+   Svaka uspešna pošiljka -> u istorija_statusa jedan red sa statusom "Kreirana", u racun jedan red sa iznosom
+   Paketi jedne pošiljke -> sifra_paketa kreće od 1 za svaku pošiljku (npr. pošiljka 2 ima pakete 1 i 2)

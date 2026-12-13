@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Nova pošiljka{% endblock %}
+
+{% block content %}
+    <h1>Nova pošiljka</h1>
+
+        {% if greske %}
+        <ul class="greske">
+            {% for g in greske %}
+                <li>{{ g }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('nova_posiljka') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <h2>Primalac</h2>
+        <p>
+            <label>Ime
+                <input type="text" name="ime" value="{{ forma.get('ime', '') }}" required>
+            </label>
+        </p>
+        <p>
+            <label>Prezime
+                <input type="text" name="prezime" value="{{ forma.get('prezime', '')}}" required>
+            </label>
+        </p>
+        <p>
+            <label>Adresa
+                <input type="text" name="adresa" value="{{ forma.get('adresa', '')}}" required>
+            </label>
+        </p>
+        <p>
+            <label>Mesto
+                <select name="sifra_mesta">
+                    {% for m in mesta %}
+                         <option value="{{ m.sifra_mesta }}"
+                {% if forma.get('sifra_mesta') == m.sifra_mesta|string %}selected{% endif %}>
+                {{ m.naziv_mesta }} ({{ m.postanski_broj }})
+            </option>
+                    {% endfor %}
+                </select>
+            </label>
+        </p>
+        <p>
+            <label>Telefon
+                <input type="text" name="telefon" value="{{ forma.get('telefon', '')}}" required>
+            </label>
+        </p>
+
+        <h2>Dostava</h2>
+        <p>
+            <label>Tip dostave
+                <select name="sifra_tipa_dostave">
+                    {% for t in tipovi %}
+                        <option value="{{ t.sifra_tipa_dostave }}"
+                {% if forma.get('sifra_tipa_dostave') == t.sifra_tipa_dostave|string %}selected{% endif %}>
+                {{ t.naziv_tipa }}
+                    {% endfor %}
+                </select>
+            </label>
+        </p>
+
+        <h2>Paketi</h2>
+        <p>Popunite bar jedan paket. Prazni redovi se ne uzimaju u obzir.</p>
+        {% for i in [1, 2, 3] %}
+            <fieldset>
+                <legend>Paket {{ i }}</legend>
+                <label>Težina (kg)
+                    <input type="number" step="0.01" min="0" name="tezina_{{ i }}" value="{{ forma.get('tezina_' ~i, '')}}">
+                </label>
+                <label>Dužina (cm)
+                    <input type="number" step="0.01" min="0" name="duzina_{{ i }}" value="{{ forma.get('duzina_' ~i, '')}}">
+                </label>
+                <label>Širina (cm)
+                    <input type="number" step="0.01" min="0" name="sirina_{{ i }}" value="{{ forma.get('sirina_' ~i, '')}}">
+                </label>
+                <label>Visina (cm)
+                    <input type="number" step="0.01" min="0" name="visina_{{ i }}" value="{{ forma.get('visina_' ~i, '')}}">
+                </label>
+                <label>Opis sadržaja
+                    <input type="text" name="opis_{{ i }}" value="{{ forma.get('opis_' ~i, '')}}">
+                </label>
+            </fieldset>
+        {% endfor %}
+
+        <h2>Otkupnina</h2>
+        <p>
+            <label>Iznos otkupnine (din), ako je primalac plaća pri preuzimanju
+                <input type="number" step="0.01" min="0" name="otkupnina" value="{{ forma.get('otkupnina', '')}}">
+            </label>
+        </p>
+
+        <button type="submit">Kreiraj pošiljku</button>
+    </form>
+{% endblock %}
