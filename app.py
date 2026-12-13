@@ -291,7 +291,7 @@ def nova_posiljka():
 @app.route("/posiljka/<int:sifra_posiljke>")
 def detalji_posiljke(sifra_posiljke):
     if session.get("uloga") != "klijent":
-        flash("Ova stranica je dostupna samo prijavljenim korisnicima.")
+        flash("Ova stranica je dostupna samo prijavljenim klijentima.")
         return redirect(url_for("prijava"), code=303)
 
     posiljka = db.get_or_404(Posiljka, sifra_posiljke)
@@ -299,3 +299,33 @@ def detalji_posiljke(sifra_posiljke):
         abort(404)
 
     return render_template("detalji_posiljke.html", posiljka=posiljka)
+
+
+@app.route("/posiljka/<int:sifra_posiljke>/obrisi", methods=["GET", "POST"])
+def obrisi_posiljku(sifra_posiljke):
+    if session.get("uloga") != "klijent":
+        flash("Ova stranica je dostupna samo prijavljenim klijentima.")
+        return redirect(url_for("prijava"), code=303)
+
+    posiljka = db.get_or_404(Posiljka, sifra_posiljke)
+    if posiljka.sifra_klijenta != session["sifra"]:
+        abort(404)
+
+    if posiljka.datum_odobrenja is not None:
+        flash("Pošiljka je već odobrena i ne može se obrisati.")
+        return redirect(url_for("detalji_posiljke", sifra_posiljke=sifra_posiljke), code=303)
+
+    if request.method == "POST":
+        primalac = posiljka.primalac
+        db.session.delete(posiljka)
+        db.session.delete(primalac)
+        try:
+            db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            flash("Pošiljka nije obrisana zbog greške u bazi.")
+            return redirect(url_for("detalji_posiljke", sifra_posiljke=sifra_posiljke), code=303)
+        flash(f"Pošiljka br. {sifra_posiljke} je obrisana.")
+        return redirect(url_for("moje_posiljke"), code=303)
+
+    return render_template("obrisi_posiljku.html", posiljka=posiljka)

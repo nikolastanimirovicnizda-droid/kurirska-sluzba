@@ -118,7 +118,8 @@ class Paket(db.Model):
     visina_cm = db.Column(db.Numeric(6, 2), nullable=False)
     opis_sadrzaja = db.Column(db.Text, nullable=True)
 
-    posiljka = db.relationship("Posiljka", backref="paketi")
+    posiljka = db.relationship("Posiljka", backref=db.backref(
+        "paketi", cascade="all, delete-orphan"))
 
 
 class IstorijaStatusa(db.Model):
@@ -131,7 +132,8 @@ class IstorijaStatusa(db.Model):
     datum_vreme = db.Column(db.DateTime, nullable=False, default=datetime.now)
     napomena = db.Column(db.Text, nullable=True)
 
-    posiljka = db.relationship("Posiljka", backref="istorija")
+    posiljka = db.relationship("Posiljka", backref=db.backref(
+        "istorija", cascade="all, delete-orphan"))
     status = db.relationship("StatusPosiljke")
 
 
@@ -173,7 +175,7 @@ class Racun(db.Model):
     datum_uplate = db.Column(db.DateTime, nullable=True)
 
     posiljka = db.relationship(
-        "Posiljka", backref=db.backref("racun", uselist=False))
+        "Posiljka", backref=db.backref("racun", uselist=False, cascade="all, delete-orphan"))
     cenovnik = db.relationship("Cenovnik")
 
 
@@ -186,4 +188,4 @@ class Otkupnina(db.Model):
     datum_isplate = db.Column(db.DateTime, nullable=True)
 
     posiljka = db.relationship(
-        "Posiljka", backref=db.backref("otkupnina", uselist=False))
+        "Posiljka", backref=db.backref("otkupnina", uselist=False, cascade="all, delete-orphan"))

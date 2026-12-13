@@ -71,6 +71,12 @@
         <p>Iznos koji primalac plaća pri preuzimanju: {{ posiljka.otkupnina.iznos }} din</p>
     {% endif %}
 
+    {% if not posiljka.datum_odobrenja %}
+    <p>
+        <a href="{{ url_for('obrisi_posiljku', sifra_posiljke=posiljka.sifra_posiljke) }}">Obriši pošiljku</a>
+    </p>
+
     <p><a href="{{ url_for('moje_posiljke') }}">← Nazad na moje pošiljke</p>
+    {% endif %}
     
 {% endblock %}

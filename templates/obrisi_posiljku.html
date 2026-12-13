@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Brisanje pošiljke{% endblock %}
+
+{% block content %}
+    <h1>>Brisanje pošiljke br. {{ posiljka.sifra_posiljke }}</h1>
+    <p>
+        Primalac: {{ posiljka.primalac.ime }} {{ posiljka.primalac.prezime }},
+        {{ posiljka.primalac.mesto.naziv_mesta }}<br>
+        Broj paketa: {{ posiljka.paketi | length }}<br>
+        Iznos računa: {{ posiljka.racun.iznos }} din
+    </p>
+    <p><strong>Da li ste sigurni? Ova radnja se ne može poništiti.</strong></p>
+
+    <form method="post" action="{{ url_for('obrisi_posiljku', sifra_posiljke=posiljka.sifra_posiljke) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Da, obriši pošiljku</button>
+        <a href="{{ url_for('detalji_posiljke', sifra_posiljke=posiljka.sifra_posiljke) }}">Odustani</a>
+    </form>
+{% endblock %}
