@@ -51,6 +51,12 @@ def pronadji_cenu(sifra_tipa_dostave, ukupno_kg):
     return db.session.scalars(upit).first()
 
 
+def status_po_nazivu(naziv):
+    upit = db.select(StatusPosiljke).where(
+        StatusPosiljke.naziv_statusa == naziv)
+    return db.session.scalars(upit).first()
+
+
 @app.cli.command("init-db")
 def init_db():
     db.create_all()
@@ -350,3 +356,32 @@ def dispecer_posiljke():
                     if p.trenutni_status.sifra_statusa == sifra_statusa]
 
     return render_template("dispecer_posiljke.html", posiljke=posiljke, statusi=statusi, izabrani_status=sifra_statusa)
+
+
+@app.route("/dispecer/posiljka/<int:sifra_posiljke>/odobri", methods=["POST"])
+def odobri_posiljku(sifra_posiljke):
+    if session.get("uloga") != "dispecer":
+        flash("Ova stranica je dostupna samo dispečerima.")
+        return redirect(url_for("prijava"), code=303)
+
+    posiljka = db.get_or_404(Posiljka, sifra_posiljke)
+
+    if posiljka.trenutni_status.naziv_statusa != "Kreirana":
+        flash(
+            f"Pošiljka br. {sifra_posiljke} nije u statusu Kreirana i ne može se odobriti.")
+        return redirect(url_for("dispecer_posiljke"), code=303)
+
+    posiljka.sifra_dispecera = session["sifra"]
+    posiljka.datum_odobrenja = datetime.now()
+    db.session.add(IstorijaStatusa(posiljka=posiljka,
+                   status=status_po_nazivu("Odobrena")))
+
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Pošiljka nije odobrena zbog greške u bazi.")
+        return redirect(url_for("dispecer_posiljke"), code=303)
+
+    flash(f"Pošiljka br. {sifra_posiljke} je odobrena.")
+    return redirect(url_for("dispecer_posiljke"), code=303)

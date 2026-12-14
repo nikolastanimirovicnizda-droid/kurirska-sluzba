@@ -23,7 +23,7 @@
     <table>
         <tr>
             <th>Šifra</th><th>Klijent</th><th>Primalac</th><th>Mesto</th>
-            <th>Tip</th><th>Kreirana</th><th>Status</th>
+            <th>Tip</th><th>Kreirana</th><th>Status</th><th>Akcija</th>
         </tr>
         {% for p in posiljke %}
         <tr>
@@ -34,9 +34,18 @@
             <td>{{ p.tip_dostave.naziv_tipa }}</td>
             <td>{{ p.datum_kreiranja.strftime("%d.%m.%Y. %H:%M") }}</td>
             <td>{{ p.trenutni_status.naziv_statusa }}</td>
+            <td>
+                {% if p.trenutni_status.naziv_statusa == "Kreirana" %}
+                <form method="post"
+                action="{{ url_for('odobri_posiljku', sifra_posiljke=p.sifra_posiljke) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">Odobri</button>
+            </form>
+            {% endif %}
+            </td>
         </tr>
         {% else %}
-        <tr><td colspan="7">Nema pošiljki za izabrani filter.</td></tr>
+        <tr><td colspan="8">Nema pošiljki za izabrani filter.</td></tr>
         {% endfor %}
     </table>
 

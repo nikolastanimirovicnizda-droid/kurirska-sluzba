@@ -46,3 +46,10 @@
    filter "Isporučena" -> poruka: "Nema pošiljki za izabrani filter."
    ručno otvorena adresa /dispecer/posiljke?status=abc -> prikazane sve pošiljke, bez greške
    klijent, ručno otvorena adresa /dispecer/posiljke -> vraća na prijavu, poruka: "Ova stranica je dostupna samo dispečerima."
+
+7. Odobravanje pošiljke
+   dispecer, klik na "Odobri" -> poruka "Pošiljka br. X je odobrena.", status Odobrena, dugme nestaje; u bazi popunjeni sifra_dispecera i datum_odobrenja, nov red u istorija_statusa
+   klijent, detalji odobrene pošiljke -> status Odobrena, dva reda u istoriji, dugme Obriši se ne prikazuje
+   ista pošiljka otvorena u dve kartice, odobrena u prvoj pa klik na Odobri u drugoj -> poruka "Pošiljka br. X nije u statusu Kreirana i ne može se odobriti.", u istoriji samo jedan red Odobrena
+   filter "Odobrena" -> prikazane samo odobrene pošiljke
+   prvi pokušaj odobravanja -> greška "The CSRF token is invalid"; uzrok: [upiši šta je bilo]; posle ispravke odobravanje radi
