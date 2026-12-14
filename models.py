@@ -106,6 +106,11 @@ class Posiljka(db.Model):
     tip_dostave = db.relationship("TipDostave")
     dispecer = db.relationship("Dispecer")
 
+    @property
+    def trenutni_status(self):
+        poslednji = max(self.istorija, key=lambda z: z.sifra_zapisa)
+        return poslednji.status
+
 
 class Paket(db.Model):
     __tablename__ = "paket"

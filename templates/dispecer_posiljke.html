@@ -1,0 +1,43 @@
+{% extends "base.html" %} 
+
+{% block title %} Sve pošiljke {% endblock %}
+
+{% block content %}
+    <h1>Sve pošiljke</h1>
+
+    <form method="get" action="{{ url_for('dispecer_posiljke') }}">
+        <label>Status
+           <select name="status">
+            <option value="">Svi statusi</option>
+            {% for s in statusi %}
+                <option value="{{ s.sifra_statusa }}"
+                {% if s.sifra_statusa == izabrani_status %}selected{% endif %}>
+                {{ s.naziv_statusa }}
+            </option>
+            {% endfor %}
+           </select>
+        </label>
+        <button type="submit">Filtriraj</button>
+    </form>
+
+    <table>
+        <tr>
+            <th>Šifra</th><th>Klijent</th><th>Primalac</th><th>Mesto</th>
+            <th>Tip</th><th>Kreirana</th><th>Status</th>
+        </tr>
+        {% for p in posiljke %}
+        <tr>
+            <td>{{ p.sifra_posiljke }}</td>
+            <td>{{ p.klijent.ime }} {{ p.klijent.prezime }}</td>   {# relationship ka Klijent #}
+            <td>{{ p.primalac.ime }} {{ p.primalac.prezime }}</td>
+            <td>{{ p.primalac.mesto.naziv_mesta }}</td>             {# pošiljka -> primalac -> mesto #}
+            <td>{{ p.tip_dostave.naziv_tipa }}</td>
+            <td>{{ p.datum_kreiranja.strftime("%d.%m.%Y. %H:%M") }}</td>
+            <td>{{ p.trenutni_status.naziv_statusa }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">Nema pošiljki za izabrani filter.</td></tr>
+        {% endfor %}
+    </table>
+
+{% endblock %}

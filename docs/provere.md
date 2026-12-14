@@ -39,3 +39,10 @@
    ponovljena provera -> poruka "Pošiljka br. X je obrisana.", obrisani su i paketi, istorija, račun, otkupnina i primalac
    odobrena pošiljka (datum_odobrenja ručno upisan) -> dugme Obriši se ne prikazuje
    odobrena pošiljka, ručno otvorena adresa /posiljka/X/obrisi -> vraća na detalje, poruka: "Pošiljka je već odobrena i ne može se obrisati.", pošiljka ostaje u bazi
+
+6. Dispečer: sve pošiljke
+   dispecer, klik na "Sve pošiljke" -> prikazane pošiljke svih klijenata sa trenutnim statusom
+   filter "Kreirana" -> prikazane samo pošiljke u statusu Kreirana
+   filter "Isporučena" -> poruka: "Nema pošiljki za izabrani filter."
+   ručno otvorena adresa /dispecer/posiljke?status=abc -> prikazane sve pošiljke, bez greške
+   klijent, ručno otvorena adresa /dispecer/posiljke -> vraća na prijavu, poruka: "Ova stranica je dostupna samo dispečerima."

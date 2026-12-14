@@ -7,6 +7,10 @@
     <a href="{{ url_for('moje_posiljke') }}">Moje pošiljke</a>
     {% endif %}
 
+    {% if session.get("uloga") == "dispecer" %}
+    <a href="{{ url_for('dispecer_posiljke') }}">Sve pošiljke</a>
+    {% endif %}
+
     <span>Prijavljeni ste kao {{ session["ime"] }} ({{ session["uloga"] }})</span>
     <form method="post" action = "{{ url_for('odjava') }}" style="display: inline;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

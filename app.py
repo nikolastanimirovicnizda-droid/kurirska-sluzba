@@ -329,3 +329,24 @@ def obrisi_posiljku(sifra_posiljke):
         return redirect(url_for("moje_posiljke"), code=303)
 
     return render_template("obrisi_posiljku.html", posiljka=posiljka)
+
+
+@app.route("/dispecer/posiljke")
+def dispecer_posiljke():
+    if session.get("uloga") != "dispecer":
+        flash("Ova stranica je dostupna samo dispečerima.")
+        return redirect(url_for("prijava"), code=303)
+
+    sifra_statusa = request.args.get("status", type=int)
+    statusi = db.session.scalars(
+        db.select(StatusPosiljke).order_by(StatusPosiljke.sifra_statusa)
+    ).all()
+    posiljke = db.session.scalars(
+        db.select(Posiljka).order_by(Posiljka.datum_kreiranja.desc())
+    ).all()
+
+    if sifra_statusa is not None:
+        posiljke = [p for p in posiljke
+                    if p.trenutni_status.sifra_statusa == sifra_statusa]
+
+    return render_template("dispecer_posiljke.html", posiljke=posiljke, statusi=statusi, izabrani_status=sifra_statusa)
