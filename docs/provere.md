@@ -26,3 +26,16 @@
    Otkupnina prazna -> pošiljka kreirana, u tabeli otkupnina nema reda za tu pošiljku
    Svaka uspešna pošiljka -> u istorija_statusa jedan red sa statusom "Kreirana", u racun jedan red sa iznosom
    Paketi jedne pošiljke -> sifra_paketa kreće od 1 za svaku pošiljku (npr. pošiljka 2 ima pakete 1 i 2)
+
+4. Detalji pošiljke
+   klijent, klik na šifru pošiljke -> prikazani primalac, dostava, paketi, istorija statusa, račun i otkupnina
+   klijent, ručno otvorena adresa /posiljka/999 -> 404 Not Found (pošiljka ne postoji)
+   kurir, ručno otvorena adresa /posiljka/1 -> vraća na prijavu, poruka: "Ova stranica je dostupna samo prijavljenim klijentima."
+
+5. Brisanje pošiljke
+   klijent, detalji neodobrene pošiljke -> Obriši -> Odustani -> vraća na detalje, pošiljka nije obrisana
+   klijent, detalji neodobrene pošiljke sa otkupninom -> Obriši -> Da, obriši -> prvi pokušaj: greška "tried to blank-out primary key column 'otkupnina.sifra_posiljke'", u bazi se ništa nije obrisalo
+   ispravka: dodat cascade="all, delete-orphan" na veze pošiljke sa paketima, istorijom, računom i otkupninom
+   ponovljena provera -> poruka "Pošiljka br. X je obrisana.", obrisani su i paketi, istorija, račun, otkupnina i primalac
+   odobrena pošiljka (datum_odobrenja ručno upisan) -> dugme Obriši se ne prikazuje
+   odobrena pošiljka, ručno otvorena adresa /posiljka/X/obrisi -> vraća na detalje, poruka: "Pošiljka je već odobrena i ne može se obrisati.", pošiljka ostaje u bazi
