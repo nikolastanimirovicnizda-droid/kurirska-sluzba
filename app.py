@@ -199,14 +199,16 @@ def nova_posiljka():
             if not vrednost:
                 greske.append(f"{naziv} primaoca je obavezno polje.")
 
-        mesto = tip = None
         try:
             mesto = db.session.get(Mesto, int(
                 request.form.get("sifra_mesta", "")))
+        except ValueError:
+            mesto = None
+        try:
             tip = db.session.get(TipDostave, int(
                 request.form.get("sifra_tipa_dostave", "")))
         except ValueError:
-            pass
+            tip = None
         if mesto is None:
             greske.append("Izabrano mesto ne postoji.")
         if tip is None:
