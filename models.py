@@ -111,6 +111,17 @@ class Posiljka(db.Model):
         poslednji = max(self.istorija, key=lambda z: z.sifra_zapisa)
         return poslednji.status
 
+    @property
+    def ukupna_tezina(self):
+        return sum(p.tezina_kg for p in self.paketi)
+
+    @property
+    def poslednja_dodela(self):
+        if not self.dodele:
+            return None
+
+        return max(self.dodele, key=lambda d: d.sifra_dodele)
+
 
 class Paket(db.Model):
     __tablename__ = "paket"

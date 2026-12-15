@@ -53,3 +53,11 @@
    ista pošiljka otvorena u dve kartice, odobrena u prvoj pa klik na Odobri u drugoj -> poruka "Pošiljka br. X nije u statusu Kreirana i ne može se odobriti.", u istoriji samo jedan red Odobrena
    filter "Odobrena" -> prikazane samo odobrene pošiljke
    prvi pokušaj odobravanja -> greška "The CSRF token is invalid"; uzrok: [upiši šta je bilo]; posle ispravke odobravanje radi
+
+8. Dodela kuriru
+   dispecer, odobrena pošiljka, izabran kurir, klik na Dodeli -> poruka "Pošiljka br. X je dodeljena kuriru Jovan Marković.", status Dodeljena kuriru; u bazi nov red u dodela i u istorija_statusa
+   posle dodele lista kurira prikazuje trenutno opterećenje (npr. 56.00/100.00 kg)
+   kurir ima 56 kg, pošiljka br. 8 od 30 kg, limit 85.90 kg (56 + 30 - 0.1) -> odbijeno, poruka: "Kurir Jovan Marković ne može da preuzme pošiljku od 30.00 kg: danas već ima 56.00 kg, a limit je 85.90 kg."; u bazi nema nove dodele, status ostaje Odobrena
+   kurir ima 56 kg, pošiljka br. 8 od 30 kg, limit tačno 86.00 kg -> dodela uspela (gornja granica, 56 + 30 = 86)
+   pošiljka u statusu Kreirana -> nema forme za dodelu, samo dugme Odobri
+   prvi pokušaj dodele -> greška "The CSRF token is invalid"; ispravljeno skriveno polje csrf_token (zaboravljene zagrade) u formi za dodelu; posle ispravke dodela radi

@@ -57,6 +57,18 @@ def status_po_nazivu(naziv):
     return db.session.scalars(upit).first()
 
 
+def opterecenje_kurira(sifra_kurira):
+    pocetak_dana = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    upit = db.select(Dodela).where(
+        Dodela.sifra_kurira == sifra_kurira,
+        Dodela.datum_dodele >= pocetak_dana,
+    )
+    dodele = db.session.scalars(upit).all()
+    return sum(d.posiljka.ukupna_tezina
+               for d in dodele
+               if d.posiljka.poslednja_dodela is d)
+
+
 @app.cli.command("init-db")
 def init_db():
     db.create_all()
@@ -357,7 +369,10 @@ def dispecer_posiljke():
         posiljke = [p for p in posiljke
                     if p.trenutni_status.sifra_statusa == sifra_statusa]
 
-    return render_template("dispecer_posiljke.html", posiljke=posiljke, statusi=statusi, izabrani_status=sifra_statusa)
+    kuriri = [(k, opterecenje_kurira(k.sifra_kurira))
+              for k in db.session.scalars(db.select(Kurir)).all()]
+
+    return render_template("dispecer_posiljke.html", posiljke=posiljke, statusi=statusi, izabrani_status=sifra_statusa, kuriri=kuriri)
 
 
 @app.route("/dispecer/posiljka/<int:sifra_posiljke>/odobri", methods=["POST"])
@@ -386,4 +401,49 @@ def odobri_posiljku(sifra_posiljke):
         return redirect(url_for("dispecer_posiljke"), code=303)
 
     flash(f"Pošiljka br. {sifra_posiljke} je odobrena.")
+    return redirect(url_for("dispecer_posiljke"), code=303)
+
+
+@app.route("/dispecer/posiljka/<int:sifra_posiljke>/dodeli", methods=["POST"])
+def dodeli_kuriru(sifra_posiljke):
+    if session.get("uloga") != "dispecer":
+        flash("Ova stranica je dostupna samo dispečerima.")
+        return redirect(url_for("prijava"), code=303)
+
+    posiljka = db.get_or_404(Posiljka, sifra_posiljke)
+
+    if posiljka.trenutni_status.naziv_statusa != "Odobrena":
+        flash(
+            f"Pošiljka br. {sifra_posiljke} nije u statusu Odobrena i ne može se dodeliti.")
+        return redirect(url_for("dispecer_posiljke"), code=303)
+
+    try:
+        kurir = db.session.get(Kurir, int(
+            request.form.get("sifra_kurira", "")))
+    except ValueError:
+        kurir = None
+    if kurir is None:
+        flash("Izabrani kurir ne postoji.")
+        return redirect(url_for("dispecer_posiljke"), code=303)
+
+    vec_ima = opterecenje_kurira(kurir.sifra_kurira)
+    if vec_ima + posiljka.ukupna_tezina > kurir.dnevni_limit_kg:
+        flash(f"Kurir {kurir.ime} {kurir.prezime} ne može da preuzme pošiljku od "
+              f"{posiljka.ukupna_tezina} kg: danas već ima {vec_ima} kg, "
+              f"a limit je {kurir.dnevni_limit_kg} kg.")
+        return redirect(url_for("dispecer_posiljke"), code=303)
+
+    db.session.add(Dodela(posiljka=posiljka, kurir=kurir))
+    db.session.add(IstorijaStatusa(posiljka=posiljka,
+                                   status=status_po_nazivu("Dodeljena kuriru")))
+
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Pošiljka nije dodeljena zbog greške u bazi.")
+        return redirect(url_for("dispecer_posiljke"), code=303)
+
+    flash(
+        f"Pošiljka br. {sifra_posiljke} je dodeljena kuriru {kurir.ime} {kurir.prezime}.")
     return redirect(url_for("dispecer_posiljke"), code=303)

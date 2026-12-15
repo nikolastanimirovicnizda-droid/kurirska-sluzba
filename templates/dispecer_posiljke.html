@@ -41,6 +41,19 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit">Odobri</button>
             </form>
+            {% elif p.trenutni_status.naziv_statusa == "Odobrena" %}
+                <form method="post"
+                 action="{{ url_for('dodeli_kuriru', sifra_posiljke=p.sifra_posiljke) }}">
+                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                 <select name="sifra_kurira">
+                    {% for k, opterecenje in kuriri %}
+                    <option value="{{ k.sifra_kurira }}">
+                        {{ k.ime }} {{ k.prezime }} ({{ opterecenje }}/{{ k.dnevni_limit_kg }} kg)
+                    </option>
+                    {% endfor %}
+                 </select>
+                 <button type="submit">Dodeli ({{ p.ukupna_tezina }} kg)</button>
+                </form>
             {% endif %}
             </td>
         </tr>
