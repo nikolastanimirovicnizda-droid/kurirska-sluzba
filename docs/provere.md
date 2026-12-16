@@ -61,3 +61,14 @@
    kurir ima 56 kg, pošiljka br. 8 od 30 kg, limit tačno 86.00 kg -> dodela uspela (gornja granica, 56 + 30 = 86)
    pošiljka u statusu Kreirana -> nema forme za dodelu, samo dugme Odobri
    prvi pokušaj dodele -> greška "The CSRF token is invalid"; ispravljeno skriveno polje csrf_token (zaboravljene zagrade) u formi za dodelu; posle ispravke dodela radi
+
+9. Kurir: promena statusa
+   kurir, pošiljka br. 7: Dodeljena kuriru -> Preuzeta -> U dostavi -> Isporučena, svaki put ponuđen samo dozvoljen sledeći status; posle isporuke pošiljka nestaje sa liste kurira
+   klijent, detalji pošiljke br. 7 -> trenutni status Isporučena, istorija ima 6 redova: Kreirana, Odobrena, Dodeljena kuriru, Preuzeta, U dostavi, Isporučena
+   U dostavi -> Neuspešna dostava bez napomene -> prvi pokušaj: status promenjen iako napomena nije upisana
+   uzrok: provera napomene je izostala, a poruka o napomeni je stajala uz proveru prelaza
+   ispravka: razdvojene dve provere (dozvoljen prelaz, pa obavezna napomena)
+   ponovljena provera -> odbijeno, poruka: "Za neuspešnu dostavu morate upisati razlog u napomenu.", status se ne menja
+   U dostavi -> Neuspešna dostava sa napomenom "Primalac nije kod kuće" -> status promenjen, napomena vidljiva u istoriji kod klijenta, zatim ponuđen samo status U dostavi
+   pošiljka u statusu Preuzeta, izmenjen HTML (value opcije = Isporučena) -> odbijeno, poruka: "Prelaz iz statusa „Preuzeta” u „Isporučena” nije dozvoljen.", status se ne menja
+   klijent, ručno otvorena adresa /kurir/posiljke -> vraća na prijavu, poruka: "Ova stranica je dostupna samo kuririma."

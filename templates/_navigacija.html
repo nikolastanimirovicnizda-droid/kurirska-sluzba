@@ -5,11 +5,16 @@
 
     {% if session.get("uloga") == "klijent" %}
     <a href="{{ url_for('moje_posiljke') }}">Moje pošiljke</a>
+     <a href="{{ url_for('nova_posiljka') }}">Nova pošiljka</a>
     {% endif %}
 
     {% if session.get("uloga") == "dispecer" %}
     <a href="{{ url_for('dispecer_posiljke') }}">Sve pošiljke</a>
     {% endif %}
+
+    {% if session.get("uloga") == "kurir" %}             
+            <a href="{{ url_for('kurir_posiljke') }}">Moje dostave</a>
+        {% endif %}
 
     <span>Prijavljeni ste kao {{ session["ime"] }} ({{ session["uloga"] }})</span>
     <form method="post" action = "{{ url_for('odjava') }}" style="display: inline;">

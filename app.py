@@ -28,6 +28,13 @@ app.config["SQLALCHEMY_DATABASE_URI"] = URL.create(
 db.init_app(app)
 csrf = CSRFProtect(app)
 
+DOZVOLJENI_PRELAZI = {
+    "Dodeljena kuriru": ["Preuzeta"],
+    "Preuzeta": ["U dostavi"],
+    "U dostavi": ["Isporučena", "Neuspešna dostava"],
+    "Neuspešna dostava": ["U dostavi"],
+}
+
 
 def u_broj(tekst):
     tekst = tekst.strip().replace(",", ".")
@@ -447,3 +454,56 @@ def dodeli_kuriru(sifra_posiljke):
     flash(
         f"Pošiljka br. {sifra_posiljke} je dodeljena kuriru {kurir.ime} {kurir.prezime}.")
     return redirect(url_for("dispecer_posiljke"), code=303)
+
+
+@app.route("/kurir/posiljke")
+def kurir_posiljke():
+    if session.get("uloga") != "kurir":
+        flash("Ova stranica je dostupna samo kuririma.")
+        return redirect(url_for("prijava"), code=303)
+
+    dodele = db.session.scalars(
+        db.select(Dodela).where(Dodela.sifra_kurira == session["sifra"])
+    ).all()
+    posiljke = [d.posiljka for d in dodele
+                if d.posiljka.poslednja_dodela is d
+                and d.posiljka.trenutni_status.naziv_statusa in DOZVOLJENI_PRELAZI]
+
+    return render_template("kurir_posiljke.html", posiljke=posiljke, prelazi=DOZVOLJENI_PRELAZI)
+
+
+@app.route("/kurir/posiljka/<int:sifra_posiljke>/status", methods=["POST"])
+def promeni_status(sifra_posiljke):
+    if session.get("uloga") != "kurir":                          # samo kurir
+        flash("Ova stranica je dostupna samo kuririma.")
+        return redirect(url_for("prijava"), code=303)
+
+    posiljka = db.get_or_404(Posiljka, sifra_posiljke)
+    dodela = posiljka.poslednja_dodela
+    if dodela is None or dodela.sifra_kurira != session["sifra"]:
+        abort(404)
+
+    trenutni = posiljka.trenutni_status.naziv_statusa
+    novi = request.form.get("novi_status", "")
+    napomena = request.form.get("napomena", "").strip() or None
+
+    if novi not in DOZVOLJENI_PRELAZI.get(trenutni, []):
+        flash(f"Prelaz iz statusa „{trenutni}” u „{novi}” nije dozvoljen.")
+        return redirect(url_for("kurir_posiljke"), code=303)
+
+    if novi == "Neuspešna dostava" and not napomena:
+        flash("Za neuspešnu dostavu morate upisati razlog u napomenu.")
+        return redirect(url_for("kurir_posiljke"), code=303)
+
+    db.session.add(IstorijaStatusa(posiljka=posiljka,
+                   status=status_po_nazivu(novi), napomena=napomena))
+
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Status nije promenjen zbog greške u bazi.")
+        return redirect(url_for("kurir_posiljke"), code=303)
+
+    flash(f"Pošiljka br. {sifra_posiljke}: status promenjen u „{novi}”.")
+    return redirect(url_for("kurir_posiljke"), code=303)
