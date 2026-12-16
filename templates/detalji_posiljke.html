@@ -61,8 +61,15 @@
         Iznos: {{ posiljka.racun.iznos }} din<br>
         {% if posiljka.racun.datum_uplate %}
             Plaćeno: {{ posiljka.racun.datum_uplate.strftime("%d.%m.%Y.") }}
-        {% else %}
+        {% elif posiljka.datum_odobrenja %}
             Nije plaćeno.
+            <form method="post" action="{{ url_for('plati_racun', sifra_posiljke=posiljka.sifra_posiljke) }}"
+                style="display: inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Plati račun</button>
+            </form>
+        {% else %}
+            Nije plaćeno. Račun možete platiti posle odobrenja pošiljke.
         {% endif %}
     </p>
 

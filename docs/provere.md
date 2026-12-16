@@ -82,3 +82,9 @@
     pošiljka sa otkupninom označena kao Isporučena -> status Isporučena, u detaljima prikazan datum naplate, u tabeli otkupnina popunjen datum_naplate, datum_isplate prazan
     pošiljka bez otkupnine označena kao Isporučena -> isporuka uspela bez greške
     istorija u detaljima sortirana po šifri zapisa umesto po vremenu -> Neuspešna dostava i Vraćena pošiljaocu upisani u istoj sekundi prikazuju se ispravnim redom
+
+11. Plaćanje računa
+    klijent, neodobrena pošiljka -> u detaljima nema dugmeta, poruka: "Račun možete platiti posle odobrenja pošiljke."
+    klijent, odobrena neplaćena pošiljka -> klik na "Plati račun" -> poruka "Račun od X din je plaćen.", prikazan datum uplate; u tabeli racun popunjen datum_uplate; u listi Moje pošiljke piše Plaćeno
+    ista pošiljka otvorena u dve kartice, plaćena u prvoj pa klik na "Plati račun" u drugoj -> poruka: "Račun za ovu pošiljku je već plaćen.", datum uplate se ne menja
+    izmenjen HTML (action forme na neodobrenu pošiljku br. 3) -> poruka: "Račun možete platiti tek kada dispečer odobri pošiljku.", datum_uplate za pošiljku 3 ostaje prazan

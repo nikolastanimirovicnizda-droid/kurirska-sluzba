@@ -524,3 +524,29 @@ def promeni_status(sifra_posiljke):
     else:
         flash(f"Pošiljka br. {sifra_posiljke}: status promenjen u „{novi}”.")
     return redirect(url_for("kurir_posiljke"), code=303)
+
+
+@app.route("/posiljka/<int:sifra_posiljke>/plati", methods=["POST"])
+def plati_racun(sifra_posiljke):
+    if session.get("uloga") != "klijent":
+        flash("Ova stranica je dostupna samo prijavljenim klijentima.")
+        return redirect(url_for("prijava"), code=303)
+
+    posiljka = db.get_or_404(Posiljka, sifra_posiljke)
+    if posiljka.sifra_klijenta != session["sifra"]:
+        abort(404)
+
+    if posiljka.datum_odobrenja is None:
+        flash("Račun možete platiti tek kada dispečer odobri pošiljku.")
+    elif posiljka.racun.datum_uplate is not None:
+        flash("Račun za ovu pošiljku je već plaćen.")
+    else:
+        posiljka.racun.datum_uplate = datetime.now()
+        try:
+            db.session.commit()
+            flash(f"Račun od {posiljka.racun.iznos} din je plaćen.")
+        except SQLAlchemyError:
+            db.session.rollback()
+            flash("Plaćanje nije sačuvano zbog greške u bazi.")
+
+    return redirect(url_for("detalji_posiljke", sifra_posiljke=sifra_posiljke), code=303)

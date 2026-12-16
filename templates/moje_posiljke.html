@@ -14,6 +14,7 @@
             <th>Datum kreiranja</th>
             <th>Odobrenje</th>
             <th>Cena</th>
+            <th>Plaćanje</th>
         </tr>
         {% for p in posiljke %}
         <tr>
@@ -29,10 +30,11 @@
                 {% if p.datum_odobrenja %}Odobrena{% else %}Čeka odobrenje{% endif %}
             </td>
             <td>{{ p.racun.iznos }} din</td>
+            <td>{% if p.racun.datum_uplate %}Plaćeno{% else %}Nije plaćeno{% endif %}</td>
         </tr>
         {% else %}
         <tr>
-            <td colspan="6">Još nemate pošiljki.</td>
+            <td colspan="7">Još nemate pošiljki.</td>
         </tr>
         {% endfor %}
     </table>
