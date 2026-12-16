@@ -122,6 +122,11 @@ class Posiljka(db.Model):
 
         return max(self.dodele, key=lambda d: d.sifra_dodele)
 
+    @property
+    def broj_neuspesnih_dostava(self):
+        return sum(1 for z in self.istorija
+                   if z.status.naziv_statusa == "Neuspešna dostava")
+
 
 class Paket(db.Model):
     __tablename__ = "paket"

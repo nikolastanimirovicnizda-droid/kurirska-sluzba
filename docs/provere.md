@@ -72,3 +72,13 @@
    U dostavi -> Neuspešna dostava sa napomenom "Primalac nije kod kuće" -> status promenjen, napomena vidljiva u istoriji kod klijenta, zatim ponuđen samo status U dostavi
    pošiljka u statusu Preuzeta, izmenjen HTML (value opcije = Isporučena) -> odbijeno, poruka: "Prelaz iz statusa „Preuzeta” u „Isporučena” nije dozvoljen.", status se ne menja
    klijent, ručno otvorena adresa /kurir/posiljke -> vraća na prijavu, poruka: "Ova stranica je dostupna samo kuririma."
+
+10. Kurir: neuspešne dostave i otkupnina
+    pošiljka u dostavi, prva neuspešna dostava sa napomenom -> u listi kurira "(neuspešno: 1/3)", pošiljka ostaje kod kurira
+    druga neuspešna dostava -> "(neuspešno: 2/3)", pošiljka ostaje kod kurira
+    treća neuspešna dostava -> poruka: "Pošiljka br. X: 3. neuspešna dostava, pošiljka se vraća pošiljaocu.", pošiljka nestaje sa liste kurira
+    klijent, detalji te pošiljke -> trenutni status Vraćena pošiljaocu, u istoriji tri neuspešne dostave sa napomenama i poslednji red: "Automatski posle 3 neuspešna pokušaja dostave."
+    pošiljka sa otkupninom pre isporuke -> u detaljima: "Još nije naplaćena."
+    pošiljka sa otkupninom označena kao Isporučena -> status Isporučena, u detaljima prikazan datum naplate, u tabeli otkupnina popunjen datum_naplate, datum_isplate prazan
+    pošiljka bez otkupnine označena kao Isporučena -> isporuka uspela bez greške
+    istorija u detaljima sortirana po šifri zapisa umesto po vremenu -> Neuspešna dostava i Vraćena pošiljaocu upisani u istoj sekundi prikazuju se ispravnim redom

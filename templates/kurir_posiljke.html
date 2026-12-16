@@ -20,7 +20,11 @@
             <td>
                 {% if p.otkupnina %}{{ p.otkupnina.iznos }} din{% else %}-{% endif %}
             </td>
-            <td>{{ p.trenutni_status.naziv_statusa }}</td>
+            <td>{{ p.trenutni_status.naziv_statusa }}
+                {% if p.broj_neuspesnih_dostava %}
+                    (neuspešno: {{ p.broj_neuspesnih_dostava }}/3)
+                {% endif %}
+            </td>
             <td>
                 <form method="post"
                 action="{{ url_for('promeni_status', sifra_posiljke=p.sifra_posiljke) }}">

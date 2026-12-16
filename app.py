@@ -35,6 +35,8 @@ DOZVOLJENI_PRELAZI = {
     "Neuspešna dostava": ["U dostavi"],
 }
 
+MAX_POKUSAJA_DOSTAVE = 3
+
 
 def u_broj(tekst):
     tekst = tekst.strip().replace(",", ".")
@@ -498,6 +500,17 @@ def promeni_status(sifra_posiljke):
     db.session.add(IstorijaStatusa(posiljka=posiljka,
                    status=status_po_nazivu(novi), napomena=napomena))
 
+    vracena = False
+    if novi == "Neuspešna dostava":
+        neuspesnih = posiljka.broj_neuspesnih_dostava
+        if neuspesnih >= MAX_POKUSAJA_DOSTAVE:
+            db.session.add(IstorijaStatusa(posiljka=posiljka, status=status_po_nazivu("Vraćena pošiljaocu"),
+                                           napomena=f"Automatski posle {neuspesnih} neuspešna pokušaja dostave."))
+            vracena = True
+
+    if novi == "Isporučena" and posiljka.otkupnina:
+        posiljka.otkupnina.datum_naplate = datetime.now()
+
     try:
         db.session.commit()
     except SQLAlchemyError:
@@ -505,5 +518,9 @@ def promeni_status(sifra_posiljke):
         flash("Status nije promenjen zbog greške u bazi.")
         return redirect(url_for("kurir_posiljke"), code=303)
 
-    flash(f"Pošiljka br. {sifra_posiljke}: status promenjen u „{novi}”.")
+    if vracena:                                                       # posebna poruka za vraćanje
+        flash(f"Pošiljka br. {sifra_posiljke}: {MAX_POKUSAJA_DOSTAVE}. neuspešna dostava, "
+              "pošiljka se vraća pošiljaocu.")
+    else:
+        flash(f"Pošiljka br. {sifra_posiljke}: status promenjen u „{novi}”.")
     return redirect(url_for("kurir_posiljke"), code=303)

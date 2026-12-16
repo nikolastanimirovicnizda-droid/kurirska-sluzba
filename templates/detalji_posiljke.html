@@ -3,7 +3,7 @@
 {% block title %}Pošiljka br. {{ posiljka.sifra_posiljke }}{% endblock %}
 
 {% block content %}
-    {% set istorija = posiljka.istorija | sort(attribute="datum_vreme") %}
+    {% set istorija = posiljka.istorija | sort(attribute="sifra_zapisa") %}
 
     <h1>Pošiljka br. {{ posiljka.sifra_posiljke }}</h1>
     <p>Trenutni status: <strong>{{ istorija[-1].status.naziv_statusa }}</strong></p>
@@ -69,6 +69,13 @@
     {% if posiljka.otkupnina %}
         <h2>Otkupnina</h2>
         <p>Iznos koji primalac plaća pri preuzimanju: {{ posiljka.otkupnina.iznos }} din</p>
+        <p>
+            {% if posiljka.otkupnina.datum_naplate %}
+                 Naplaćena: {{ posiljka.otkupnina.datum_naplate.strftime("%d.%m.%Y. %H:%M") }}
+            {% else %}
+                Još nije naplaćena.
+            {% endif %}
+        </p>
     {% endif %}
 
     {% if not posiljka.datum_odobrenja %}
