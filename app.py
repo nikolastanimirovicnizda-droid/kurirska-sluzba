@@ -458,6 +458,46 @@ def dodeli_kuriru(sifra_posiljke):
     return redirect(url_for("dispecer_posiljke"), code=303)
 
 
+@app.route("/dispecer/otkupnine")
+def dispecer_otkupnine():
+    if session.get("uloga") != "dispecer":
+        flash("Ova stranica je dostupna samo dispečerima.")
+        return redirect(url_for("prijava"), code=303)
+
+    upit = (db.select(Otkupnina)
+            .where(Otkupnina.datum_naplate.is_not(None))
+            .order_by(Otkupnina.datum_naplate.desc()))
+
+    otkupnine = db.session.scalars(upit).all()
+    return render_template("dispecer_otkupnine.html", otkupnine=otkupnine)
+
+
+@app.route("/dispecer/otkupnina/<int:sifra_posiljke>/isplati", methods=["POST"])
+def isplati_otkupninu(sifra_posiljke):
+    if session.get("uloga") != "dispecer":
+        flash("Ova stranica je dostupna samo dispečerima.")
+        return redirect(url_for("prijava"), code=303)
+
+    otkupnina = db.get_or_404(Otkupnina, sifra_posiljke)
+
+    if otkupnina.datum_naplate is None:
+        flash(
+            f"Otkupnina za pošiljku br. {sifra_posiljke} još nije naplaćena od primaoca.")
+    elif otkupnina.datum_isplate is not None:
+        flash(f"Otkupnina za pošiljku br. {sifra_posiljke} je već isplaćena.")
+    else:
+        otkupnina.datum_isplate = datetime.now()
+        try:
+            db.session.commit()
+            flash(f"Otkupnina od {otkupnina.iznos} din isplaćena klijentu "
+                  f"{otkupnina.posiljka.klijent.ime} {otkupnina.posiljka.klijent.prezime}.")
+        except SQLAlchemyError:
+            db.session.rollback()
+            flash("Isplata nije sačuvana zbog greške u bazi.")
+
+    return redirect(url_for("dispecer_otkupnine"), code=303)
+
+
 @app.route("/kurir/posiljke")
 def kurir_posiljke():
     if session.get("uloga") != "kurir":

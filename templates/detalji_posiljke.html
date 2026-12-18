@@ -83,6 +83,9 @@
                 Još nije naplaćena.
             {% endif %}
         </p>
+            {% if posiljka.otkupnina.datum_isplate %}
+                <p>Isplaćena vama: {{ posiljka.otkupnina.datum_isplate.strftime("%d.%m.%Y. %H:%M") }}</p>
+            {% endif %}
     {% endif %}
 
     {% if not posiljka.datum_odobrenja %}

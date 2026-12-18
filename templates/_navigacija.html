@@ -10,6 +10,7 @@
 
     {% if session.get("uloga") == "dispecer" %}
     <a href="{{ url_for('dispecer_posiljke') }}">Sve pošiljke</a>
+    <a href="{{ url_for('dispecer_otkupnine') }}">Otkupnine</a>
     {% endif %}
 
     {% if session.get("uloga") == "kurir" %}             

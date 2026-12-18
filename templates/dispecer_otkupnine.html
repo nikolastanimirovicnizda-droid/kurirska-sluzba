@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Otkupnine{% endblock %}
+
+{% block content %}
+    <h1>Naplaćene otkupnine</h1>
+
+    <table>
+        <tr>
+            <th>Pošiljka</th><th>Klijent (prima novac)</th><th>Iznos</th>
+            <th>Naplaćena</th><th>Isplata</th>
+        </tr>
+        {% for o in otkupnine %}
+        <tr>
+            <td>{{ o.sifra_posiljke }}</td>
+            <td>{{ o.posiljka.klijent.ime }} {{ o.posiljka.klijent.prezime }}</td>
+            <td>{{ o.iznos }}</td>
+            <td>{{ o.datum_naplate.strftime("%d.%m.%Y. %H:%M") }}</td>
+            <td>
+                {% if o.datum_isplate %}
+                    Isplaćena {{ o.datum_isplate.strftime("%d.%m.%Y.") }}
+                {% else %}
+                    <form method="post"
+                        action="{{ url_for('isplati_otkupninu', sifra_posiljke = o.sifra_posiljke) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit">Isplati klijentu</button>
+                    </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5">Nema naplaćenih otkupnina.</td></tr>
+        {% endfor %}
+    </table>
+{% endblock %}
