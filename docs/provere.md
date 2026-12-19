@@ -87,13 +87,24 @@
     klijent, neodobrena pošiljka -> u detaljima nema dugmeta, poruka: "Račun možete platiti posle odobrenja pošiljke."
     klijent, odobrena neplaćena pošiljka -> klik na "Plati račun" -> poruka "Račun od X din je plaćen.", prikazan datum uplate; u tabeli racun popunjen datum_uplate; u listi Moje pošiljke piše Plaćeno
     ista pošiljka otvorena u dve kartice, plaćena u prvoj pa klik na "Plati račun" u drugoj -> poruka: "Račun za ovu pošiljku je već plaćen.", datum uplate se ne menja
-    izmenjen HTML (action forme na neodobrenu pošiljku br. 3) -> poruka: "Račun možete platiti tek kada dispečer odobri pošiljku.", datum_uplate za pošiljku 3 ostaje prazan
-    12. Isplata otkupnine
-        dispecer, klik na "Otkupnine" -> prikazana samo naplaćena otkupnina pošiljke br. 1 (10.000 din) sa dugmetom "Isplati klijentu"; nenaplaćena otkupnina pošiljke br. 2 se ne prikazuje
-        klik na "Isplati klijentu" za pošiljku br. 1 -> prvi pokušaj: poruka "Otkupnina za pošiljku br. 1 je već isplaćena.", a u bazi datum_isplate ostao prazan
-        uzrok: okrenut uslov u proveri ponovne isplate (is None umesto is not None)
-        ispravka: uslov promenjen u "elif otkupnina.datum_isplate is not None"
-        ponovljena provera -> poruka "Otkupnina od 10000.00 din isplaćena klijentu Aleksandar Tošić.", u tabeli otkupnina popunjen datum_isplate, kod klijenta u detaljima "Isplaćena vama: [18.12.2026. 13:30]"
-        lista otkupnina otvorena u dve kartice, isplata u prvoj pa klik u drugoj -> poruka: "Otkupnina za pošiljku br. 1 je već isplaćena.", datum isplate se ne menja
-        izmenjen HTML (action forme na pošiljku br. 2, otkupnina nije naplaćena) -> poruka: "Otkupnina za pošiljku br. 2 još nije naplaćena od primaoca.", datum_isplate ostaje prazan
-        izmenjen HTML (action forme na pošiljku bez otkupnine) -> 404 Not Found
+    izmenjen HTML (action forme na neodobrenu pošiljku br. 3) -> poruka: "Račun možete platiti tek kada dispečer odobri pošiljku.", datum_uplate za pošiljku 3 ostaje prazan.
+12. Isplata otkupnine
+    dispecer, klik na "Otkupnine" -> prikazana samo naplaćena otkupnina pošiljke br. 1 (10.000 din) sa dugmetom "Isplati klijentu"; nenaplaćena otkupnina pošiljke br. 2 se ne prikazuje
+    klik na "Isplati klijentu" za pošiljku br. 1 -> prvi pokušaj: poruka "Otkupnina za pošiljku br. 1 je već isplaćena.", a u bazi datum_isplate ostao prazan
+    uzrok: okrenut uslov u proveri ponovne isplate (is None umesto is not None)
+    ispravka: uslov promenjen u "elif otkupnina.datum_isplate is not None"
+    ponovljena provera -> poruka "Otkupnina od 10000.00 din isplaćena klijentu Aleksandar Tošić.", u tabeli otkupnina popunjen datum_isplate, kod klijenta u detaljima "Isplaćena vama: [18.12.2026. 13:30]"
+    lista otkupnina otvorena u dve kartice, isplata u prvoj pa klik u drugoj -> poruka: "Otkupnina za pošiljku br. 1 je već isplaćena.", datum isplate se ne menja
+    izmenjen HTML (action forme na pošiljku br. 2, otkupnina nije naplaćena) -> poruka: "Otkupnina za pošiljku br. 2 još nije naplaćena od primaoca.", datum_isplate ostaje prazan
+    izmenjen HTML (action forme na pošiljku bez otkupnine) -> 404 Not Found
+
+13. Otkazivanje pošiljke
+    dispecer, pošiljka A (Kreirana), Otkaži bez razloga -> odbijeno, poruka: "Za otkazivanje morate upisati razlog.", status se ne menja
+    dispecer, pošiljka A (Kreirana), Otkaži sa razlogom -> poruka "Pošiljka br. 1 je otkazana.", status Otkazana, razlog vidljiv u istoriji kod klijenta
+    izmenjen HTML (action forme za otkazivanje na pošiljku br. 3, status Preuzeta) -> odbijeno, poruka: "Pošiljka br. 3 je u statusu „Preuzeta” i ne može se otkazati.", status ostaje Preuzeta
+    pošiljka br. 4 dodeljena kuriru danas (1 kg) -> opterećenje kurira 1.00/100.00 kg; posle otkazivanja pošiljke br. 4 -> opterećenje 0.00/100.00 kg, pošiljka nestaje sa liste kurira
+    pošiljka br. 2 (Dodeljena kuriru) otkazana -> nestaje sa liste kurira
+    filter "Otkazana" -> prikazane otkazane pošiljke, bez dugmadi za akcije
+    klijent, detalji otkazane pošiljke -> dugme Obriši se ne prikazuje
+    klijent, ručno otvorena adresa /posiljka/1/obrisi za otkazanu pošiljku -> poruka: "Pošiljka se može obrisati samo dok je u statusu Kreirana.", pošiljka ostaje u bazi
+    napomena: opterećenje kurira računa samo dodele napravljene danas (dnevni limit); pošiljka dodeljena prethodnog dana ne ulazi u današnje opterećenje

@@ -55,6 +55,15 @@
                  <button type="submit">Dodeli ({{ p.ukupna_tezina }} kg)</button>
                 </form>
             {% endif %}
+
+            {% if p.trenutni_status.naziv_statusa in otkazivi %}
+                <form method="post"
+                    action="{{ url_for('otkazi_posiljku', sifra_posiljke=p.sifra_posiljke) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="text" name="razlog" placeholder="Razlog otkazivanja">
+                    <button type="submit">Otkaži</button>
+                </form>
+            {% endif %}
             </td>
         </tr>
         {% else %}

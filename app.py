@@ -37,6 +37,8 @@ DOZVOLJENI_PRELAZI = {
 
 MAX_POKUSAJA_DOSTAVE = 3
 
+OTKAZIVI_STATUSI = ["Kreirana", "Odobrena", "Dodeljena kuriru"]
+
 
 def u_broj(tekst):
     tekst = tekst.strip().replace(",", ".")
@@ -75,7 +77,8 @@ def opterecenje_kurira(sifra_kurira):
     dodele = db.session.scalars(upit).all()
     return sum(d.posiljka.ukupna_tezina
                for d in dodele
-               if d.posiljka.poslednja_dodela is d)
+               if d.posiljka.poslednja_dodela is d
+               and d.posiljka.trenutni_status.naziv_statusa != "Otkazana")
 
 
 @app.cli.command("init-db")
@@ -340,8 +343,8 @@ def obrisi_posiljku(sifra_posiljke):
     if posiljka.sifra_klijenta != session["sifra"]:
         abort(404)
 
-    if posiljka.datum_odobrenja is not None:
-        flash("Pošiljka je već odobrena i ne može se obrisati.")
+    if posiljka.trenutni_status.naziv_statusa != "Kreirana":
+        flash("Pošiljka se može obrisati samo dok je u statusu Kreirana.")
         return redirect(url_for("detalji_posiljke", sifra_posiljke=sifra_posiljke), code=303)
 
     if request.method == "POST":
@@ -381,7 +384,7 @@ def dispecer_posiljke():
     kuriri = [(k, opterecenje_kurira(k.sifra_kurira))
               for k in db.session.scalars(db.select(Kurir)).all()]
 
-    return render_template("dispecer_posiljke.html", posiljke=posiljke, statusi=statusi, izabrani_status=sifra_statusa, kuriri=kuriri)
+    return render_template("dispecer_posiljke.html", posiljke=posiljke, statusi=statusi, izabrani_status=sifra_statusa, kuriri=kuriri, otkazivi=OTKAZIVI_STATUSI)
 
 
 @app.route("/dispecer/posiljka/<int:sifra_posiljke>/odobri", methods=["POST"])
@@ -455,6 +458,35 @@ def dodeli_kuriru(sifra_posiljke):
 
     flash(
         f"Pošiljka br. {sifra_posiljke} je dodeljena kuriru {kurir.ime} {kurir.prezime}.")
+    return redirect(url_for("dispecer_posiljke"), code=303)
+
+
+@app.route("/dispecer/posiljka/<int:sifra_posiljke>/otkazi", methods=["POST"])
+def otkazi_posiljku(sifra_posiljke):
+    if session.get("uloga") != "dispecer":
+        flash("Ova stranica je dostupna samo dispečerima.")
+        return redirect(url_for("prijava"), code=303)
+
+    posiljka = db.get_or_404(Posiljka, sifra_posiljke)
+    trenutni = posiljka.trenutni_status.naziv_statusa
+    razlog = request.form.get("razlog", "").strip()
+
+    if trenutni not in OTKAZIVI_STATUSI:
+        flash(
+            f"Pošiljka br. {sifra_posiljke} je u statusu „{trenutni}” i ne može se otkazati.")
+    elif not razlog:
+        flash("Za otkazivanje morate upisati razlog")
+    else:
+        db.session.add(IstorijaStatusa(posiljka=posiljka,
+                       status=status_po_nazivu("Otkazana"), napomena=razlog))
+
+    try:
+        db.session.commit()
+        flash(f"Pošiljka br. {sifra_posiljke} je otkazana.")
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Pošiljka nije otkazana zbog greške u bazi.")
+
     return redirect(url_for("dispecer_posiljke"), code=303)
 
 

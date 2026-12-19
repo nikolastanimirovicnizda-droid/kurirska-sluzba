@@ -88,7 +88,7 @@
             {% endif %}
     {% endif %}
 
-    {% if not posiljka.datum_odobrenja %}
+    {% if posiljka.trenutni_status.naziv_statusa == "Kreirana" %}
     <p>
         <a href="{{ url_for('obrisi_posiljku', sifra_posiljke=posiljka.sifra_posiljke) }}">Obriši pošiljku</a>
     </p>
