@@ -108,3 +108,12 @@
     klijent, detalji otkazane pošiljke -> dugme Obriši se ne prikazuje
     klijent, ručno otvorena adresa /posiljka/1/obrisi za otkazanu pošiljku -> poruka: "Pošiljka se može obrisati samo dok je u statusu Kreirana.", pošiljka ostaje u bazi
     napomena: opterećenje kurira računa samo dodele napravljene danas (dnevni limit); pošiljka dodeljena prethodnog dana ne ulazi u današnje opterećenje
+
+14. Više korisnika: pristup samo svojim podacima
+    (u primer-podaci dodati klijent marija/marija123 i kurir petar/petar123, limit 50 kg)
+    marija, "Moje pošiljke" -> poruka "Još nemate pošiljki.", pošiljka klijenta Aleksandra se ne prikazuje
+    marija, ručno otvorena adresa /posiljka/1 (pošiljka klijenta Aleksandra) -> 404 Not Found
+    marija, ručno otvorena adresa /posiljka/1/obrisi -> 404 Not Found, pošiljka ostaje u bazi
+    petar, "Moje dostave" -> poruka "Trenutno nemate dodeljenih pošiljki.", pošiljka dodeljena Jovanu se ne prikazuje
+    dispecer, dodela pošiljke klijentke Marije -> u padajućoj listi oba kurira (Jovan x/100.00 kg, Petar 0.00/50.00 kg); dodeljena Petru
+    petar, "Moje dostave" -> prikazana Marijina pošiljka; kurir (Jovan) -> prikazana samo Aleksandrova pošiljka

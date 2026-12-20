@@ -141,7 +141,15 @@ def primer_podaci():
                       adresa="Školska 15", mesto=bg, telefon="062444556", email="aleksandar@gmail.com",
                       korisnicko_ime="klijent", lozinka=generate_password_hash("aleksandar11"))
 
-    db.session.add_all([dispecer, kurir, klijent])
+    klijent2 = Klijent(ime="Marija", prezime="Jovanović", adresa="Bulevar oslobođenja 20",
+                       mesto=ns, telefon="0631234567", email="marija@gmail.com",
+                       korisnicko_ime="marija", lozinka=generate_password_hash("marija123"))
+
+    kurir2 = Kurir(ime="Petar", prezime="Nikolić", telefon="0659876543",
+                   vozilo="Skuter", dnevni_limit_kg=50, korisnicko_ime="petar",
+                   lozinka=generate_password_hash("petar123"))
+
+    db.session.add_all([dispecer, kurir, klijent, klijent2, kurir2])
 
     db.session.commit()
     print("Primer podaci upisani.")
