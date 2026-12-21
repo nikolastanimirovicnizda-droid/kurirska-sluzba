@@ -1,0 +1,105 @@
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    margin: 0;
+    background: #f4f6f8;
+    color: #1f2933;
+}
+
+main {
+    max-width: 1100px;
+    margin: 24px auto;
+    padding: 24px;
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+h1 { margin-top: 0; }
+h2 { margin-top: 28px; border-bottom: 1px solid #e1e5ea; padding-bottom: 4px; }
+
+nav {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 24px;
+    background: #1e3a5f;
+    color: #ffffff;
+}
+nav a { color: #ffffff; text-decoration: none; font-weight: 600; }
+nav a:hover { text-decoration: underline; }
+nav span { margin-left: auto; font-size: 0.9em; opacity: 0.85; }
+nav button { background: #ffffff; color: #1e3a5f; }
+
+/* Poruke (flash) i greške */
+.poruka {
+    max-width: 1100px;
+    margin: 16px auto 0;
+    padding: 10px 16px;
+    background: #e6f4ea;
+    border-left: 4px solid #2e7d32;
+    border-radius: 4px;
+}
+.greske {
+    padding: 10px 16px 10px 32px;
+    background: #fdecea;
+    border-left: 4px solid #c62828;
+    border-radius: 4px;
+    color: #8e1b1b;
+}
+
+/* Tabele */
+table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+th, td { padding: 8px 10px; border-bottom: 1px solid #e1e5ea; text-align: left; vertical-align: top; }
+th { background: #f0f3f6; font-weight: 600; }
+tr:hover td { background: #fafbfc; }
+
+/* Forme */
+label { display: inline-block; margin-bottom: 4px; }
+input[type="text"], input[type="password"], input[type="number"], select, textarea {
+    padding: 6px 8px;
+    border: 1px solid #c3cad3;
+    border-radius: 4px;
+    font: inherit;
+    margin: 2px 4px 2px 0;
+}
+textarea { width: 100%; max-width: 500px; min-height: 80px; }
+fieldset { border: 1px solid #e1e5ea; border-radius: 6px; margin: 12px 0; padding: 12px; }
+legend { font-weight: 600; padding: 0 6px; }
+td form { margin: 2px 0; }
+
+/* Dugmad */
+button {
+    padding: 6px 14px;
+    border: none;
+    border-radius: 4px;
+    background: #1e3a5f;
+    color: #ffffff;
+    font: inherit;
+    cursor: pointer;
+}
+button:hover { opacity: 0.9; }
+
+/* Linkovi */
+main a { color: #1e5fa8; }
+
+
+td form {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0;
+}
+td button { padding: 4px 12px; font-size: 0.9em; }
+td input[type="text"], td select { padding: 4px 6px; font-size: 0.9em; margin: 0; }
+td input[type="text"] { width: 150px; }
+
+/* Boje dugmadi prema akciji */
+form[action$="/odobri"] button,
+form[action$="/plati"] button,
+form[action$="/isplati"] button { background: #2e7d32; }     
+
+form[action$="/dodeli"] button,
+form[action$="/status"] button { background: #1e5fa8; }     
+
+form[action$="/otkazi"] button,
+form[action$="/obrisi"] button { background: #c62828; }      
