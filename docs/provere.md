@@ -117,3 +117,14 @@
     petar, "Moje dostave" -> poruka "Trenutno nemate dodeljenih pošiljki.", pošiljka dodeljena Jovanu se ne prikazuje
     dispecer, dodela pošiljke klijentke Marije -> u padajućoj listi oba kurira (Jovan x/100.00 kg, Petar 0.00/50.00 kg); dodeljena Petru
     petar, "Moje dostave" -> prikazana Marijina pošiljka; kurir (Jovan) -> prikazana samo Aleksandrova pošiljka
+
+15. Zastarela forma (CSRF)
+    dve kartice: u prvoj prijavljen klijent, u drugoj prijava kao dispečer; u prvoj, bez osvežavanja, klik na "Odjava" -> zahtev odbijen zbog neispravnog CSRF tokena; umesto stranice "400 Bad Request" vraća na početnu, poruka: "Stranica je zastarela (npr. posle prijave u drugoj kartici). Osvežite stranicu i pokušajte ponovo."
+    klik na link (GET) u istoj situaciji -> CSRF se ne proverava kod GET zahteva; ruta proverava ulogu i vraća na prijavu jer je u sesiji sada drugi korisnik
+
+16. Zaboravljena lozinka (simulacija)
+    klik na "Zaboravili ste lozinku?" na stranici za prijavu -> otvara se forma za zahtev podršci
+    popunjeno korisničko ime i kontakt -> vraća na prijavu, poruka: "Zahtev je prosleđen podršci. Kontaktiraćemo vas radi postavljanja nove lozinke."
+    nepostojeće korisničko ime -> ista poruka (ne otkriva se da li nalog postoji)
+    prazan kontakt (bez required u HTML-u) -> greška: "Kontakt (email ili telefon) je obavezno polje.", korisničko ime ostaje upisano
+    napomena: zahtev se nigde ne čuva i ne šalje; funkcionalnost je simulacija
