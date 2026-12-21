@@ -11,6 +11,7 @@ from models import (db, StatusPosiljke, Zona, TipDostave, Dispecer, Kurir, Mesto
 from decimal import Decimal, InvalidOperation
 from sqlalchemy.exc import SQLAlchemyError
 from flask import abort
+from flask_wtf.csrf import CSRFError
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
@@ -60,6 +61,13 @@ def pronadji_cenu(sifra_tipa_dostave, ukupno_kg):
         Cenovnik.tezina_do >= ukupno_kg
     )
     return db.session.scalars(upit).first()
+
+
+@app.errorhandler(CSRFError)
+def csrf_greska(e):
+    flash("Stranica je zastarela. Osvežite stranicu i pokušajte ponovo.")
+
+    return redirect(url_for("pocetna"), code=303)
 
 
 def status_po_nazivu(naziv):
@@ -191,6 +199,31 @@ def odjava():
     session.clear()
     flash("Odjavljeni ste.")
     return redirect(url_for("pocetna"), code=303)
+
+
+@app.route("/zaboravljena-lozinka", methods=["GET", "POST"])
+def zaboravljena_lozinka():
+    greske = []
+    if request.method == "POST":
+        korisnicko_ime = request.form.get("korisnicko_ime", "").strip()
+        kontakt = request.form.get("kontakt", "").strip()
+        poruka = request.form.get("poruka", "").strip()
+
+        if not korisnicko_ime:
+            greske.append("Korisničko ime je obavezno polje.")
+        if not kontakt:
+            greske.append("Kontakt (email ili telefon) je obavezno polje.")
+        if len(poruka) > 500:
+            greske.append("Poruka može imati najviše 500 znakova.")
+
+        if not greske:
+            flash(
+                "Zahtev je prosleđen podršci. Kontaktiraćemo vas radi postavljanja nove lozinke.")
+            # SIMULACIJA: zahtev se nigde ne čuva i ne šalje; odgovor je isti za svako korisničko ime
+            return redirect(url_for("prijava"), code=303)
+
+    return render_template("zaboravljena_lozinka.html",
+                           greske=greske, forma=request.form)
 
 
 @app.route("/moje-posiljke")

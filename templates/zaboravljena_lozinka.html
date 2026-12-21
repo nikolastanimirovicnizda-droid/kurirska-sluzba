@@ -1,0 +1,39 @@
+{% extends "base.html" %}                                     
+
+{% block title %}Zaboravljena lozinka{% endblock %}
+
+{% block content %}
+    <h1>Zaboravljena lozinka</h1>
+    <p>Pošaljite zahtev podršci. Javićemo vam se radi postavljanja nove lozinke.</p>
+
+    {% if greske %}                                          
+        <ul class="greske">
+            {% for g in greske %}
+                <li>{{ g }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('zaboravljena_lozinka') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">  
+        <p>
+            <label>Korisničko ime
+                <input type="text" name="korisnicko_ime"
+                       value="{{ forma.get('korisnicko_ime', '') }}" required> 
+            </label>
+        </p>
+        <p>
+            <label>Email ili telefon za kontakt
+                <input type="text" name="kontakt" value="{{ forma.get('kontakt', '') }}" required>
+            </label>
+        </p>
+        <p>
+            <label>Poruka (nije obavezno)
+                <textarea name="poruka" maxlength="500">{{ forma.get('poruka', '') }}</textarea>
+                
+            </label>
+        </p>
+        <button type="submit">Pošalji zahtev</button>
+        <a href="{{ url_for('prijava') }}">Nazad na prijavu</a>
+    </form>
+{% endblock %}
