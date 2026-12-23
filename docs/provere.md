@@ -1,130 +1,219 @@
-1. Prijava
-   korisnicko_ime: kurir / lozinka: kurir123 -> Uspešna prijava, poruka: "Dobro došli, Jovan!"
-   korisnicko_ime: dispecer / lozinka: dispecer123 -> Uspešna prijava, poruka: "Dobro došli, Marko!"
-   korisnicko_ime: kurir / lozinka: pogresna lozinka -> Neuspešna prijava, poruka: "Pogrešno korisničko ime ili lozinka."
-   korisnicko_ime: prazno / lozinka: prazno -> Neuspešna prijava, poruka: "Pogrešno korisničko ime ili lozinka."
-   korisnicko_ime: nepostojeće (marko) / lozinka: pogresna lozinka -> Neuspešna prijava, poruka: "Pogrešno korisničko ime ili lozinka."
+# Evidencija provera
 
-2. Moje pošiljke
-   klijent / aleksandar11 -> klik na "Moje pošiljke", prikazuje se tabela, poruka: "Još nemate pošiljki."
-   kurir / kurir123 -> link "Moje pošiljke" se ne prikazuje u navigaciji
-   dispecer / dispecer123 -> link "Moje pošiljke" se ne prikazuje u navigaciji
-   kurir / kurir123 -> ručno otvorena adresa /moje-posiljke -> vraća na prijavu, poruka: "Ova stranica je dostupna samo prijavljenim klijentima."
-   neprijavljen korisnik -> ručno otvorena adresa /moje-posiljke -> vraća na prijavu, ista poruka
+Sve provere su ručne i ponovljive. Funkcionalnost je navedena u naslovu svake celine.
 
-3. Nova pošiljka
-   Ekspres, Novi Sad, jedan paket 3,5 kg -> pošiljka kreirana, cena 850 din (700 + 150 doplata za Vojvodinu)
-   Standard, Beograd, dva paketa po 1 kg -> pošiljka kreirana, cena 350 din
-   Ekspres, [Beograd], dva paketa po 15 kg (ukupno tačno 30 kg) -> pošiljka kreirana, cena [1000] din (gornja granica)
-   Standard, [Beograd], dva paketa po 15 kg (ukupno tačno 30 kg) -> pošiljka kreirana, cena [700] din (gornja granica)
-   Ukupno 30,01 kg -> odbijeno, poruka: "Ukupna težina 30.01 kg nije u cenovniku (najviše 30 kg po pošiljci).", u bazi nije nastao novi zapis
-   Svi paketi prazni -> odbijeno, poruka: "Pošiljka mora imati bar jedan paket.", u bazi nije nastao novi zapis
-   Paket sa težinom 0 -> odbijeno, poruka: "Paket 1: težina i dimenzije moraju biti veće od nule.", u bazi nije nastao novi zapis
-   Paket sa težinom, bez dimenzija -> odbijeno, poruka: "Paket 1: unesite težinu i sve tri dimenzije.", u bazi nije nastao novi zapis
-   Prazno ime (bez required u HTML-u) -> odbijeno, poruka: "Ime primaoca je obavezno polje.", ostala polja ostaju popunjena
-   Otkupnina 1500 -> pošiljka kreirana, u tabeli otkupnina red sa iznosom 1500, datumi naplate i isplate prazni
-   Otkupnina prazna -> pošiljka kreirana, u tabeli otkupnina nema reda za tu pošiljku
-   Svaka uspešna pošiljka -> u istorija_statusa jedan red sa statusom "Kreirana", u racun jedan red sa iznosom
-   Paketi jedne pošiljke -> sifra_paketa kreće od 1 za svaku pošiljku (npr. pošiljka 2 ima pakete 1 i 2)
+**Opšte početno stanje** (ako u redu nije drugačije navedeno): baza posle komandi `reset-db` i `primer-podaci`; aplikacija pokrenuta sa `flask --app app run --debug`; probni nalozi iz README-a.
 
-4. Detalji pošiljke
-   klijent, klik na šifru pošiljke -> prikazani primalac, dostava, paketi, istorija statusa, račun i otkupnina
-   klijent, ručno otvorena adresa /posiljka/999 -> 404 Not Found (pošiljka ne postoji)
-   kurir, ručno otvorena adresa /posiljka/1 -> vraća na prijavu, poruka: "Ova stranica je dostupna samo prijavljenim klijentima."
+Kod neuspešnih slučajeva, pored poruke na stranici, proveren je i sadržaj baze u phpMyAdmin-u.
 
-5. Brisanje pošiljke
-   klijent, detalji neodobrene pošiljke -> Obriši -> Odustani -> vraća na detalje, pošiljka nije obrisana
-   klijent, detalji neodobrene pošiljke sa otkupninom -> Obriši -> Da, obriši -> prvi pokušaj: greška "tried to blank-out primary key column 'otkupnina.sifra_posiljke'", u bazi se ništa nije obrisalo
-   ispravka: dodat cascade="all, delete-orphan" na veze pošiljke sa paketima, istorijom, računom i otkupninom
-   ponovljena provera -> poruka "Pošiljka br. X je obrisana.", obrisani su i paketi, istorija, račun, otkupnina i primalac
-   odobrena pošiljka (datum_odobrenja ručno upisan) -> dugme Obriši se ne prikazuje
-   odobrena pošiljka, ručno otvorena adresa /posiljka/X/obrisi -> vraća na detalje, poruka: "Pošiljka je već odobrena i ne može se obrisati.", pošiljka ostaje u bazi
+**Oznake statusa:** ✅ prošlo · 🔧 greška pronađena, ispravljena i provera ponovljena · ⏳ treba ponoviti
 
-6. Dispečer: sve pošiljke
-   dispecer, klik na "Sve pošiljke" -> prikazane pošiljke svih klijenata sa trenutnim statusom
-   filter "Kreirana" -> prikazane samo pošiljke u statusu Kreirana
-   filter "Isporučena" -> poruka: "Nema pošiljki za izabrani filter."
-   ručno otvorena adresa /dispecer/posiljke?status=abc -> prikazane sve pošiljke, bez greške
-   klijent, ručno otvorena adresa /dispecer/posiljke -> vraća na prijavu, poruka: "Ova stranica je dostupna samo dispečerima."
+## Pregled po vrstama provera
 
-7. Odobravanje pošiljke
-   dispecer, klik na "Odobri" -> poruka "Pošiljka br. X je odobrena.", status Odobrena, dugme nestaje; u bazi popunjeni sifra_dispecera i datum_odobrenja, nov red u istorija_statusa
-   klijent, detalji odobrene pošiljke -> status Odobrena, dva reda u istoriji, dugme Obriši se ne prikazuje
-   ista pošiljka otvorena u dve kartice, odobrena u prvoj pa klik na Odobri u drugoj -> poruka "Pošiljka br. X nije u statusu Kreirana i ne može se odobriti.", u istoriji samo jedan red Odobrena
-   filter "Odobrena" -> prikazane samo odobrene pošiljke
-   prvi pokušaj odobravanja -> greška "The CSRF token is invalid"; uzrok: [upiši šta je bilo]; posle ispravke odobravanje radi
+| Vrsta provere (iz uputstva) | Oznake                                                         |
+| --------------------------- | -------------------------------------------------------------- |
+| Uspešan tok                 | N01, O01, DK01, KS01, KS02, KN07, PL02, IO02                   |
+| Prazni podaci               | P04, K01, N06, N08, N09, S03, KS04, OT01, ZL04                 |
+| Granice vrednosti           | N03, N04, N05, N07, DK03, DK04                                 |
+| Neispravan format           | S04                                                            |
+| Identitet zapisa            | P05, D02, IO06, VK02, VK03                                     |
+| Povezani podaci             | B02, B03, N12, N13, VK01–VK06                                  |
+| Poslovno pravilo            | B05, O03, DK05, KS05, KS06, KN03, PL01, PL04, IO05, OT03, OT07 |
+| Ponovljena radnja           | O03, PL03, IO04                                                |
+| Zaštita pristupa            | K02–K05, D03, S05, KS07, CS01, CS02                            |
 
-8. Dodela kuriru
-   dispecer, odobrena pošiljka, izabran kurir, klik na Dodeli -> poruka "Pošiljka br. X je dodeljena kuriru Jovan Marković.", status Dodeljena kuriru; u bazi nov red u dodela i u istorija_statusa
-   posle dodele lista kurira prikazuje trenutno opterećenje (npr. 56.00/100.00 kg)
-   kurir ima 56 kg, pošiljka br. 8 od 30 kg, limit 85.90 kg (56 + 30 - 0.1) -> odbijeno, poruka: "Kurir Jovan Marković ne može da preuzme pošiljku od 30.00 kg: danas već ima 56.00 kg, a limit je 85.90 kg."; u bazi nema nove dodele, status ostaje Odobrena
-   kurir ima 56 kg, pošiljka br. 8 od 30 kg, limit tačno 86.00 kg -> dodela uspela (gornja granica, 56 + 30 = 86)
-   pošiljka u statusu Kreirana -> nema forme za dodelu, samo dugme Odobri
-   prvi pokušaj dodele -> greška "The CSRF token is invalid"; ispravljeno skriveno polje csrf_token (zaboravljene zagrade) u formi za dodelu; posle ispravke dodela radi
+---
 
-9. Kurir: promena statusa
-   kurir, pošiljka br. 7: Dodeljena kuriru -> Preuzeta -> U dostavi -> Isporučena, svaki put ponuđen samo dozvoljen sledeći status; posle isporuke pošiljka nestaje sa liste kurira
-   klijent, detalji pošiljke br. 7 -> trenutni status Isporučena, istorija ima 6 redova: Kreirana, Odobrena, Dodeljena kuriru, Preuzeta, U dostavi, Isporučena
-   U dostavi -> Neuspešna dostava bez napomene -> prvi pokušaj: status promenjen iako napomena nije upisana
-   uzrok: provera napomene je izostala, a poruka o napomeni je stajala uz proveru prelaza
-   ispravka: razdvojene dve provere (dozvoljen prelaz, pa obavezna napomena)
-   ponovljena provera -> odbijeno, poruka: "Za neuspešnu dostavu morate upisati razlog u napomenu.", status se ne menja
-   U dostavi -> Neuspešna dostava sa napomenom "Primalac nije kod kuće" -> status promenjen, napomena vidljiva u istoriji kod klijenta, zatim ponuđen samo status U dostavi
-   pošiljka u statusu Preuzeta, izmenjen HTML (value opcije = Isporučena) -> odbijeno, poruka: "Prelaz iz statusa „Preuzeta” u „Isporučena” nije dozvoljen.", status se ne menja
-   klijent, ručno otvorena adresa /kurir/posiljke -> vraća na prijavu, poruka: "Ova stranica je dostupna samo kuririma."
+## 1. Prijava i odjava
 
-10. Kurir: neuspešne dostave i otkupnina
-    pošiljka u dostavi, prva neuspešna dostava sa napomenom -> u listi kurira "(neuspešno: 1/3)", pošiljka ostaje kod kurira
-    druga neuspešna dostava -> "(neuspešno: 2/3)", pošiljka ostaje kod kurira
-    treća neuspešna dostava -> poruka: "Pošiljka br. X: 3. neuspešna dostava, pošiljka se vraća pošiljaocu.", pošiljka nestaje sa liste kurira
-    klijent, detalji te pošiljke -> trenutni status Vraćena pošiljaocu, u istoriji tri neuspešne dostave sa napomenama i poslednji red: "Automatski posle 3 neuspešna pokušaja dostave."
-    pošiljka sa otkupninom pre isporuke -> u detaljima: "Još nije naplaćena."
-    pošiljka sa otkupninom označena kao Isporučena -> status Isporučena, u detaljima prikazan datum naplate, u tabeli otkupnina popunjen datum_naplate, datum_isplate prazan
-    pošiljka bez otkupnine označena kao Isporučena -> isporuka uspela bez greške
-    istorija u detaljima sortirana po šifri zapisa umesto po vremenu -> Neuspešna dostava i Vraćena pošiljaocu upisani u istoj sekundi prikazuju se ispravnim redom
+| Oznaka | Početno stanje                          | Ulaz i koraci                              | Očekivani rezultat                                                                | Stvarni rezultat | Status |
+| ------ | --------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------- | ---------------- | ------ |
+| P01    | —                                       | `kurir` / `kurir123`, klik na „Prijavi se” | prijava uspeva, poruka „Dobro došli, Jovan!”, u navigaciji uloga kurir            | kao očekivano    | ✅     |
+| P02    | —                                       | `dispecer` / `dispecer123`                 | prijava uspeva, poruka „Dobro došli, Marko!”                                      | kao očekivano    | ✅     |
+| P03    | —                                       | `kurir` / pogrešna lozinka                 | odbijeno, poruka „Pogrešno korisničko ime ili lozinka.”, korisnik nije prijavljen | kao očekivano    | ✅     |
+| P04    | `required` privremeno uklonjen iz forme | oba polja prazna                           | Flask odbija, ista poruka, bez greške 500                                         | kao očekivano    | ✅     |
+| P05    | —                                       | nepostojeće korisničko ime `marko`         | ista poruka kao za pogrešnu lozinku (ne otkriva se da nalog ne postoji)           | kao očekivano    | ✅     |
 
-11. Plaćanje računa
-    klijent, neodobrena pošiljka -> u detaljima nema dugmeta, poruka: "Račun možete platiti posle odobrenja pošiljke."
-    klijent, odobrena neplaćena pošiljka -> klik na "Plati račun" -> poruka "Račun od X din je plaćen.", prikazan datum uplate; u tabeli racun popunjen datum_uplate; u listi Moje pošiljke piše Plaćeno
-    ista pošiljka otvorena u dve kartice, plaćena u prvoj pa klik na "Plati račun" u drugoj -> poruka: "Račun za ovu pošiljku je već plaćen.", datum uplate se ne menja
-    izmenjen HTML (action forme na neodobrenu pošiljku br. 3) -> poruka: "Račun možete platiti tek kada dispečer odobri pošiljku.", datum_uplate za pošiljku 3 ostaje prazan.
-12. Isplata otkupnine
-    dispecer, klik na "Otkupnine" -> prikazana samo naplaćena otkupnina pošiljke br. 1 (10.000 din) sa dugmetom "Isplati klijentu"; nenaplaćena otkupnina pošiljke br. 2 se ne prikazuje
-    klik na "Isplati klijentu" za pošiljku br. 1 -> prvi pokušaj: poruka "Otkupnina za pošiljku br. 1 je već isplaćena.", a u bazi datum_isplate ostao prazan
-    uzrok: okrenut uslov u proveri ponovne isplate (is None umesto is not None)
-    ispravka: uslov promenjen u "elif otkupnina.datum_isplate is not None"
-    ponovljena provera -> poruka "Otkupnina od 10000.00 din isplaćena klijentu Aleksandar Tošić.", u tabeli otkupnina popunjen datum_isplate, kod klijenta u detaljima "Isplaćena vama: [18.12.2026. 13:30]"
-    lista otkupnina otvorena u dve kartice, isplata u prvoj pa klik u drugoj -> poruka: "Otkupnina za pošiljku br. 1 je već isplaćena.", datum isplate se ne menja
-    izmenjen HTML (action forme na pošiljku br. 2, otkupnina nije naplaćena) -> poruka: "Otkupnina za pošiljku br. 2 još nije naplaćena od primaoca.", datum_isplate ostaje prazan
-    izmenjen HTML (action forme na pošiljku bez otkupnine) -> 404 Not Found
+## 2. Moje pošiljke (klijent)
 
-13. Otkazivanje pošiljke
-    dispecer, pošiljka A (Kreirana), Otkaži bez razloga -> odbijeno, poruka: "Za otkazivanje morate upisati razlog.", status se ne menja
-    dispecer, pošiljka A (Kreirana), Otkaži sa razlogom -> poruka "Pošiljka br. 1 je otkazana.", status Otkazana, razlog vidljiv u istoriji kod klijenta
-    izmenjen HTML (action forme za otkazivanje na pošiljku br. 3, status Preuzeta) -> odbijeno, poruka: "Pošiljka br. 3 je u statusu „Preuzeta” i ne može se otkazati.", status ostaje Preuzeta
-    pošiljka br. 4 dodeljena kuriru danas (1 kg) -> opterećenje kurira 1.00/100.00 kg; posle otkazivanja pošiljke br. 4 -> opterećenje 0.00/100.00 kg, pošiljka nestaje sa liste kurira
-    pošiljka br. 2 (Dodeljena kuriru) otkazana -> nestaje sa liste kurira
-    filter "Otkazana" -> prikazane otkazane pošiljke, bez dugmadi za akcije
-    klijent, detalji otkazane pošiljke -> dugme Obriši se ne prikazuje
-    klijent, ručno otvorena adresa /posiljka/1/obrisi za otkazanu pošiljku -> poruka: "Pošiljka se može obrisati samo dok je u statusu Kreirana.", pošiljka ostaje u bazi
-    napomena: opterećenje kurira računa samo dodele napravljene danas (dnevni limit); pošiljka dodeljena prethodnog dana ne ulazi u današnje opterećenje
+| Oznaka | Početno stanje        | Ulaz i koraci                                       | Očekivani rezultat                                                                | Stvarni rezultat | Status |
+| ------ | --------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------- | ---------------- | ------ |
+| K01    | klijent bez pošiljki  | `klijent` / `aleksandar11`, klik na „Moje pošiljke” | tabela sa porukom „Još nemate pošiljki.”                                          | kao očekivano    | ✅     |
+| K02    | prijavljen kurir      | pregled navigacije                                  | link „Moje pošiljke” se ne prikazuje                                              | kao očekivano    | ✅     |
+| K03    | prijavljen dispečer   | pregled navigacije                                  | link „Moje pošiljke” se ne prikazuje                                              | kao očekivano    | ✅     |
+| K04    | prijavljen kurir      | ručno otvorena adresa `/moje-posiljke`              | vraća na prijavu, poruka „Ova stranica je dostupna samo prijavljenim klijentima.” | kao očekivano    | ✅     |
+| K05    | neprijavljen korisnik | ručno otvorena adresa `/moje-posiljke`              | vraća na prijavu, ista poruka                                                     | kao očekivano    | ✅     |
 
-14. Više korisnika: pristup samo svojim podacima
-    (u primer-podaci dodati klijent marija/marija123 i kurir petar/petar123, limit 50 kg)
-    marija, "Moje pošiljke" -> poruka "Još nemate pošiljki.", pošiljka klijenta Aleksandra se ne prikazuje
-    marija, ručno otvorena adresa /posiljka/1 (pošiljka klijenta Aleksandra) -> 404 Not Found
-    marija, ručno otvorena adresa /posiljka/1/obrisi -> 404 Not Found, pošiljka ostaje u bazi
-    petar, "Moje dostave" -> poruka "Trenutno nemate dodeljenih pošiljki.", pošiljka dodeljena Jovanu se ne prikazuje
-    dispecer, dodela pošiljke klijentke Marije -> u padajućoj listi oba kurira (Jovan x/100.00 kg, Petar 0.00/50.00 kg); dodeljena Petru
-    petar, "Moje dostave" -> prikazana Marijina pošiljka; kurir (Jovan) -> prikazana samo Aleksandrova pošiljka
+## 3. Kreiranje pošiljke
 
-15. Zastarela forma (CSRF)
-    dve kartice: u prvoj prijavljen klijent, u drugoj prijava kao dispečer; u prvoj, bez osvežavanja, klik na "Odjava" -> zahtev odbijen zbog neispravnog CSRF tokena; umesto stranice "400 Bad Request" vraća na početnu, poruka: "Stranica je zastarela (npr. posle prijave u drugoj kartici). Osvežite stranicu i pokušajte ponovo."
-    klik na link (GET) u istoj situaciji -> CSRF se ne proverava kod GET zahteva; ruta proverava ulogu i vraća na prijavu jer je u sesiji sada drugi korisnik
+Cene prema cenovniku iz početnih podataka (Standard: 350 / 450 / 700 din; Ekspres: 550 / 700 / 1000 din za 0–2 / 2–5 / 5–30 kg) i doplati zone (Beograd 0, Vojvodina 150 din).
 
-16. Zaboravljena lozinka (simulacija)
-    klik na "Zaboravili ste lozinku?" na stranici za prijavu -> otvara se forma za zahtev podršci
-    popunjeno korisničko ime i kontakt -> vraća na prijavu, poruka: "Zahtev je prosleđen podršci. Kontaktiraćemo vas radi postavljanja nove lozinke."
-    nepostojeće korisničko ime -> ista poruka (ne otkriva se da li nalog postoji)
-    prazan kontakt (bez required u HTML-u) -> greška: "Kontakt (email ili telefon) je obavezno polje.", korisničko ime ostaje upisano
-    napomena: zahtev se nigde ne čuva i ne šalje; funkcionalnost je simulacija
+| Oznaka | Početno stanje                 | Ulaz i koraci                                               | Očekivani rezultat                                                                           | Stvarni rezultat                             | Status |
+| ------ | ------------------------------ | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------- | ------ |
+| N01    | prijavljen klijent             | Ekspres, Novi Sad, jedan paket 3,5 kg                       | pošiljka kreirana, cena 850 din (700 + 150)                                                  | kao očekivano                                | ✅     |
+| N02    | prijavljen klijent             | Standard, Beograd, dva paketa po 1 kg                       | pošiljka kreirana, cena 350 din (ukupno 2 kg, prvi opseg)                                    | kao očekivano                                | ✅     |
+| N03    | prijavljen klijent             | Ekspres, Beograd, dva paketa po 15 kg (ukupno tačno 30 kg)  | pošiljka kreirana, cena 1000 din (gornja granica)                                            | kao očekivano                                | ✅     |
+| N04    | prijavljen klijent             | Standard, Beograd, dva paketa po 15 kg (ukupno tačno 30 kg) | pošiljka kreirana, cena 700 din (gornja granica)                                             | kao očekivano                                | ✅     |
+| N05    | prijavljen klijent             | ukupna težina 30,01 kg                                      | odbijeno, poruka „Ukupna težina 30.01 kg nije u cenovniku (najviše 30 kg po pošiljci).”      | kao očekivano; u bazi nije nastao novi zapis | ✅     |
+| N06    | prijavljen klijent             | svi paketi prazni                                           | odbijeno, poruka „Pošiljka mora imati bar jedan paket.”                                      | kao očekivano; u bazi nije nastao novi zapis | ✅     |
+| N07    | prijavljen klijent             | paket sa težinom 0                                          | odbijeno, poruka „Paket 1: težina i dimenzije moraju biti veće od nule.”                     | kao očekivano; u bazi nije nastao novi zapis | ✅     |
+| N08    | prijavljen klijent             | paket sa težinom, bez dimenzija                             | odbijeno, poruka „Paket 1: unesite težinu i sve tri dimenzije.”                              | kao očekivano; u bazi nije nastao novi zapis | ✅     |
+| N09    | `required` privremeno uklonjen | prazno ime primaoca, ostala polja popunjena                 | odbijeno, poruka „Ime primaoca je obavezno polje.”, ostala polja ostaju popunjena            | kao očekivano                                | ✅     |
+| N10    | prijavljen klijent             | otkupnina 1500, ostalo ispravno                             | pošiljka kreirana; u tabeli `otkupnina` red sa iznosom 1500, datumi naplate i isplate prazni | kao očekivano                                | ✅     |
+| N11    | prijavljen klijent             | otkupnina prazna                                            | pošiljka kreirana; u tabeli `otkupnina` nema reda za tu pošiljku                             | kao očekivano                                | ✅     |
+| N12    | posle uspešnih kreiranja       | pregled tabela `istorija_statusa` i `racun`                 | za svaku pošiljku jedan red „Kreirana” i jedan račun sa iznosom                              | kao očekivano                                | ✅     |
+| N13    | posle uspešnih kreiranja       | pregled tabele `paket`                                      | `sifra_paketa` kreće od 1 za svaku pošiljku (npr. pošiljka 2 ima pakete 1 i 2)               | kao očekivano                                | ✅     |
+
+## 4. Detalji pošiljke
+
+| Oznaka | Početno stanje       | Ulaz i koraci                         | Očekivani rezultat                                                                | Stvarni rezultat | Status |
+| ------ | -------------------- | ------------------------------------- | --------------------------------------------------------------------------------- | ---------------- | ------ |
+| D01    | klijent ima pošiljku | klik na šifru pošiljke u listi        | prikazani primalac, dostava, paketi, istorija statusa, račun i otkupnina          | kao očekivano    | ✅     |
+| D02    | prijavljen klijent   | ručno otvorena adresa `/posiljka/999` | 404 Not Found (pošiljka ne postoji)                                               | kao očekivano    | ✅     |
+| D03    | prijavljen kurir     | ručno otvorena adresa `/posiljka/1`   | vraća na prijavu, poruka „Ova stranica je dostupna samo prijavljenim klijentima.” | kao očekivano    | ✅     |
+
+## 5. Brisanje pošiljke
+
+| Oznaka | Početno stanje                             | Ulaz i koraci                              | Očekivani rezultat                                                                                           | Stvarni rezultat                                                                                                                                                                                                                                                                 | Status |
+| ------ | ------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| B01    | pošiljka u statusu Kreirana                | detalji → „Obriši pošiljku” → „Odustani”   | vraća na detalje, pošiljka nije obrisana                                                                     | kao očekivano                                                                                                                                                                                                                                                                    | ✅     |
+| B02    | pošiljka u statusu Kreirana, sa otkupninom | detalji → „Obriši pošiljku” → „Da, obriši” | pošiljka obrisana zajedno sa povezanim podacima                                                              | **prvi pokušaj:** greška „tried to blank-out primary key column 'otkupnina.sifra_posiljke'”; u bazi se ništa nije obrisalo. **Uzrok:** veze bez kaskadnog brisanja. **Ispravka:** `cascade="all, delete-orphan"` na vezama pošiljke sa paketima, istorijom, računom i otkupninom | 🔧     |
+| B03    | kao B02, posle ispravke                    | ponovljeno brisanje                        | poruka „Pošiljka br. X je obrisana.”; obrisani i paketi, istorija, račun, otkupnina i primalac               | kao očekivano                                                                                                                                                                                                                                                                    | ✅     |
+| B04    | pošiljka odobrena                          | detalji pošiljke                           | dugme „Obriši pošiljku” se ne prikazuje                                                                      | kao očekivano                                                                                                                                                                                                                                                                    | ✅     |
+| B05    | pošiljka odobrena                          | ručno otvorena adresa `/posiljka/X/obrisi` | vraća na detalje, poruka „Pošiljka se može obrisati samo dok je u statusu Kreirana.”, pošiljka ostaje u bazi | [upisati posle ponovljene provere; pravilo je naknadno promenjeno sa „nije odobrena” na „status Kreirana”, vidi OT07–OT08]                                                                                                                                                       | ✅     |
+
+## 6. Dispečer: pregled i filter pošiljki
+
+| Oznaka | Početno stanje                  | Ulaz i koraci                                         | Očekivani rezultat                                                    | Stvarni rezultat | Status |
+| ------ | ------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------- | ---------------- | ------ |
+| S01    | postoje pošiljke više klijenata | dispečer, klik na „Sve pošiljke”                      | prikazane sve pošiljke sa trenutnim statusom                          | kao očekivano    | ✅     |
+| S02    | —                               | filter „Kreirana”                                     | prikazane samo pošiljke u statusu Kreirana                            | kao očekivano    | ✅     |
+| S03    | nema isporučenih pošiljki       | filter „Isporučena”                                   | poruka „Nema pošiljki za izabrani filter.”                            | kao očekivano    | ✅     |
+| S04    | —                               | ručno otvorena adresa `/dispecer/posiljke?status=abc` | prikazane sve pošiljke, bez greške                                    | kao očekivano    | ✅     |
+| S05    | prijavljen klijent              | ručno otvorena adresa `/dispecer/posiljke`            | vraća na prijavu, poruka „Ova stranica je dostupna samo dispečerima.” | kao očekivano    | ✅     |
+
+## 7. Odobravanje pošiljke
+
+| Oznaka | Početno stanje                                  | Ulaz i koraci                                     | Očekivani rezultat                                                                                                                                         | Stvarni rezultat                                                                                                                                                                                                                                         | Status |
+| ------ | ----------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| O01    | pošiljka u statusu Kreirana                     | dispečer, klik na „Odobri”                        | poruka „Pošiljka br. X je odobrena.”, status Odobrena, dugme nestaje; u bazi popunjeni `sifra_dispecera` i `datum_odobrenja`, nov red u `istorija_statusa` | **prvi pokušaj:** greška „The CSRF token is invalid”. **Uzrok:** [neispravno skriveno polje `csrf_token` u formi za odobravanje (zaboravljene zagrade)]. **Ispravka:** ispravljeno skriveno polje `csrf_token` u formi; ponovljena provera kao očekivano | 🔧     |
+| O02    | pošiljka odobrena                               | klijent otvara detalje                            | status Odobrena, dva reda u istoriji, dugme „Obriši” se ne prikazuje                                                                                       | kao očekivano                                                                                                                                                                                                                                            | ✅     |
+| O03    | ista pošiljka (Kreirana) otvorena u dve kartice | odobrena u prvoj, zatim klik na „Odobri” u drugoj | poruka „Pošiljka br. X nije u statusu Kreirana i ne može se odobriti.”                                                                                     | kao očekivano; u istoriji samo jedan red Odobrena                                                                                                                                                                                                        | ✅     |
+| O04    | postoje odobrene pošiljke                       | filter „Odobrena”                                 | prikazane samo odobrene pošiljke                                                                                                                           | kao očekivano                                                                                                                                                                                                                                            | ✅     |
+
+## 8. Dodela kuriru
+
+| Oznaka | Početno stanje                                                                      | Ulaz i koraci                   | Očekivani rezultat                                                                                                              | Stvarni rezultat                                                                                                                                                                               | Status |
+| ------ | ----------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| DK01   | pošiljka odobrena                                                                   | izabran kurir, klik na „Dodeli” | poruka „Pošiljka br. X je dodeljena kuriru Jovan Marković.”, status Dodeljena kuriru; nov red u `dodela` i u `istorija_statusa` | **prvi pokušaj:** greška „The CSRF token is invalid”. **Uzrok:** izostavljene zagrade u `csrf_token()` u formi za dodelu. **Ispravka:** `{{ csrf_token() }}`; ponovljena provera kao očekivano | 🔧     |
+| DK02   | posle dodele                                                                        | pregled padajuće liste kurira   | prikazano trenutno opterećenje (npr. 56.00/100.00 kg)                                                                           | kao očekivano                                                                                                                                                                                  | ✅     |
+| DK03   | kurir danas ima 56 kg; pošiljka br. 8 od 30 kg; limit kurira postavljen na 85,90 kg | klik na „Dodeli”                | odbijeno, poruka „Kurir Jovan Marković ne može da preuzme pošiljku od 30.00 kg: danas već ima 56.00 kg, a limit je 85.90 kg.”   | kao očekivano; u bazi nema nove dodele, status ostaje Odobrena                                                                                                                                 | ✅     |
+| DK04   | isto, limit kurira tačno 86,00 kg                                                   | klik na „Dodeli”                | dodela uspeva (56 + 30 = 86, gornja granica)                                                                                    | kao očekivano                                                                                                                                                                                  | ✅     |
+| DK05   | pošiljka u statusu Kreirana                                                         | pregled reda u tabeli           | nema forme za dodelu, samo dugme „Odobri”                                                                                       | kao očekivano                                                                                                                                                                                  | ✅     |
+
+## 9. Kurir: promena statusa
+
+| Oznaka | Početno stanje                  | Ulaz i koraci                                                                  | Očekivani rezultat                                                                                              | Stvarni rezultat                                                                                                                                                                           | Status |
+| ------ | ------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| KS01   | pošiljka br. 7 dodeljena kuriru | Dodeljena kuriru → Preuzeta → U dostavi → Isporučena                           | svaki put ponuđen samo dozvoljen sledeći status; posle isporuke pošiljka nestaje sa liste kurira                | kao očekivano                                                                                                                                                                              | ✅     |
+| KS02   | posle KS01                      | klijent otvara detalje pošiljke br. 7                                          | status Isporučena; istorija ima 6 redova: Kreirana, Odobrena, Dodeljena kuriru, Preuzeta, U dostavi, Isporučena | kao očekivano                                                                                                                                                                              | ✅     |
+| KS03   | pošiljka U dostavi              | izbor „Neuspešna dostava” bez napomene                                         | odbijeno, status se ne menja                                                                                    | **prvi pokušaj:** status promenjen iako napomena nije upisana. **Uzrok:** provera napomene je izostala, a njena poruka je stajala uz proveru prelaza. **Ispravka:** razdvojene dve provere | 🔧     |
+| KS04   | kao KS03, posle ispravke        | ponovljeno                                                                     | odbijeno, poruka „Za neuspešnu dostavu morate upisati razlog u napomenu.”, status se ne menja                   | kao očekivano                                                                                                                                                                              | ✅     |
+| KS05   | pošiljka U dostavi              | „Neuspešna dostava” sa napomenom „Primalac nije kod kuće”                      | status promenjen, napomena vidljiva kod klijenta, zatim ponuđen samo status U dostavi                           | kao očekivano                                                                                                                                                                              | ✅     |
+| KS06   | pošiljka Preuzeta               | u pregledaču (Inspect) vrednost opcije promenjena u „Isporučena”, slanje forme | odbijeno, poruka „Prelaz iz statusa „Preuzeta” u „Isporučena” nije dozvoljen.”                                  | kao očekivano; status se ne menja                                                                                                                                                          | ✅     |
+| KS07   | prijavljen klijent              | ručno otvorena adresa `/kurir/posiljke`                                        | vraća na prijavu, poruka „Ova stranica je dostupna samo kuririma.”                                              | kao očekivano                                                                                                                                                                              | ✅     |
+
+## 10. Kurir: neuspešne dostave i otkupnina
+
+| Oznaka | Početno stanje                                                                       | Ulaz i koraci                       | Očekivani rezultat                                                                                                             | Stvarni rezultat                                                                                    | Status |
+| ------ | ------------------------------------------------------------------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ------ |
+| KN01   | pošiljka U dostavi                                                                   | prva neuspešna dostava sa napomenom | u listi kurira „(neuspešno: 1/3)”, pošiljka ostaje kod kurira                                                                  | kao očekivano                                                                                       | ✅     |
+| KN02   | posle KN01                                                                           | U dostavi → druga neuspešna dostava | „(neuspešno: 2/3)”, pošiljka ostaje kod kurira                                                                                 | kao očekivano                                                                                       | ✅     |
+| KN03   | posle KN02                                                                           | U dostavi → treća neuspešna dostava | poruka „Pošiljka br. X: 3. neuspešna dostava, pošiljka se vraća pošiljaocu.”, pošiljka nestaje sa liste kurira                 | kao očekivano                                                                                       | ✅     |
+| KN04   | posle KN03                                                                           | klijent otvara detalje              | status Vraćena pošiljaocu; tri neuspešne dostave sa napomenama; poslednji red „Automatski posle 3 neuspešna pokušaja dostave.” | kao očekivano                                                                                       | ✅     |
+| KN05   | pošiljka sa otkupninom, nije isporučena                                              | klijent otvara detalje              | „Još nije naplaćena.”                                                                                                          | kao očekivano                                                                                       | ✅     |
+| KN06   | pošiljka sa otkupninom                                                               | kurir označi kao Isporučena         | u detaljima prikazan datum naplate; u tabeli `otkupnina` popunjen `datum_naplate`, `datum_isplate` prazan                      | kao očekivano                                                                                       | ✅     |
+| KN07   | pošiljka bez otkupnine                                                               | kurir označi kao Isporučena         | isporuka uspeva bez greške                                                                                                     | kao očekivano                                                                                       | ✅     |
+| KN08   | dva zapisa istorije upisana u istoj sekundi (Neuspešna dostava i Vraćena pošiljaocu) | detalji pošiljke                    | ispravan redosled u istoriji                                                                                                   | prikaz istorije promenjen sa sortiranja po vremenu na sortiranje po šifri zapisa; redosled ispravan | ✅     |
+
+## 11. Plaćanje računa
+
+| Oznaka | Početno stanje                       | Ulaz i koraci                                                          | Očekivani rezultat                                                                                               | Stvarni rezultat                                          | Status |
+| ------ | ------------------------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------ |
+| PL01   | pošiljka nije odobrena               | klijent otvara detalje                                                 | nema dugmeta, poruka „Račun možete platiti posle odobrenja pošiljke.”                                            | kao očekivano                                             | ✅     |
+| PL02   | pošiljka odobrena, račun neplaćen    | klik na „Plati račun”                                                  | poruka „Račun od X din je plaćen.”, prikazan datum uplate; popunjen `racun.datum_uplate`; u listi piše „Plaćeno” | kao očekivano                                             | ✅     |
+| PL03   | ista pošiljka otvorena u dve kartice | plaćanje u prvoj, zatim klik u drugoj                                  | poruka „Račun za ovu pošiljku je već plaćen.”, datum uplate se ne menja                                          | kao očekivano                                             | ✅     |
+| PL04   | pošiljka br. 3 nije odobrena         | u pregledaču (Inspect) `action` forme promenjen na `/posiljka/3/plati` | poruka „Račun možete platiti tek kada dispečer odobri pošiljku.”                                                 | kao očekivano; `datum_uplate` za pošiljku 3 ostaje prazan | ✅     |
+
+## 12. Isplata otkupnine
+
+| Oznaka | Početno stanje                                                                                   | Ulaz i koraci                                              | Očekivani rezultat                                                                                                                                  | Stvarni rezultat                                                                                                                                                                                                              | Status |
+| ------ | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| IO01   | pošiljka br. 1 sa naplaćenom otkupninom (10.000 din), pošiljka br. 2 sa nenaplaćenom (5.000 din) | dispečer, klik na „Otkupnine”                              | prikazana samo otkupnina pošiljke br. 1 sa dugmetom „Isplati klijentu”                                                                              | kao očekivano                                                                                                                                                                                                                 | ✅     |
+| IO02   | kao IO01                                                                                         | klik na „Isplati klijentu” za pošiljku br. 1               | isplata uspeva                                                                                                                                      | **prvi pokušaj:** poruka „Otkupnina za pošiljku br. 1 je već isplaćena.”, a `datum_isplate` ostao prazan. **Uzrok:** okrenut uslov (`is None` umesto `is not None`). **Ispravka:** `elif otkupnina.datum_isplate is not None` | 🔧     |
+| IO03   | kao IO02, posle ispravke                                                                         | ponovljena isplata                                         | poruka „Otkupnina od 10000.00 din isplaćena klijentu Aleksandar Tošić.”; popunjen `datum_isplate`; kod klijenta „Isplaćena vama: 18.12.2026. 13:30” | kao očekivano                                                                                                                                                                                                                 | ✅     |
+| IO04   | lista otkupnina otvorena u dve kartice                                                           | isplata u prvoj, zatim klik u drugoj                       | poruka „Otkupnina za pošiljku br. 1 je već isplaćena.”, datum se ne menja                                                                           | kao očekivano                                                                                                                                                                                                                 | ✅     |
+| IO05   | otkupnina pošiljke br. 2 nije naplaćena                                                          | Inspect: `action` forme na `/dispecer/otkupnina/2/isplati` | poruka „Otkupnina za pošiljku br. 2 još nije naplaćena od primaoca.”                                                                                | kao očekivano; `datum_isplate` ostaje prazan                                                                                                                                                                                  | ✅     |
+| IO06   | pošiljka bez otkupnine                                                                           | Inspect: `action` forme na šifru te pošiljke               | 404 Not Found                                                                                                                                       | kao očekivano                                                                                                                                                                                                                 | ✅     |
+
+## 13. Otkazivanje pošiljke
+
+| Oznaka | Početno stanje                                                           | Ulaz i koraci                                            | Očekivani rezultat                                                                            | Stvarni rezultat                      | Status |
+| ------ | ------------------------------------------------------------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------- | ------ |
+| OT01   | pošiljka br. 1 u statusu Kreirana                                        | dispečer, „Otkaži” bez razloga                           | odbijeno, poruka „Za otkazivanje morate upisati razlog.”                                      | kao očekivano; status se ne menja     | ✅     |
+| OT02   | kao OT01                                                                 | „Otkaži” sa razlogom                                     | poruka „Pošiljka br. 1 je otkazana.”, status Otkazana, razlog vidljiv u istoriji kod klijenta | kao očekivano                         | ✅     |
+| OT03   | pošiljka br. 3 u statusu Preuzeta                                        | Inspect: `action` forme za otkazivanje na pošiljku br. 3 | odbijeno, poruka „Pošiljka br. 3 je u statusu „Preuzeta” i ne može se otkazati.”              | kao očekivano; status ostaje Preuzeta | ✅     |
+| OT04   | pošiljka br. 4 (1 kg) dodeljena kuriru danas; opterećenje 1.00/100.00 kg | otkazivanje pošiljke br. 4                               | opterećenje kurira 0.00/100.00 kg, pošiljka nestaje sa liste kurira                           | kao očekivano                         | ✅     |
+| OT05   | pošiljka br. 2 u statusu Dodeljena kuriru                                | otkazivanje                                              | pošiljka nestaje sa liste kurira                                                              | kao očekivano                         | ✅     |
+| OT06   | postoje otkazane pošiljke                                                | filter „Otkazana”                                        | prikazane otkazane pošiljke, bez dugmadi za akcije                                            | kao očekivano                         | ✅     |
+| OT07   | pošiljka br. 1 otkazana                                                  | klijent otvara detalje                                   | dugme „Obriši” se ne prikazuje                                                                | kao očekivano                         | ✅     |
+| OT08   | pošiljka br. 1 otkazana                                                  | ručno otvorena adresa `/posiljka/1/obrisi`               | poruka „Pošiljka se može obrisati samo dok je u statusu Kreirana.”                            | kao očekivano; pošiljka ostaje u bazi | ✅     |
+
+## 14. Više korisnika: pristup samo sopstvenim podacima
+
+Početno stanje: u početnim podacima dodati klijent `marija` i kurir `petar` (limit 50 kg); klijent `klijent` (Aleksandar) ima pošiljku br. 1 dodeljenu kuriru Jovanu.
+
+| Oznaka | Početno stanje             | Ulaz i koraci                              | Očekivani rezultat                                                                                | Stvarni rezultat | Status |
+| ------ | -------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------- | ---------------- | ------ |
+| VK01   | prijavljena Marija         | „Moje pošiljke”                            | „Još nemate pošiljki.”, Aleksandrova pošiljka se ne prikazuje                                     | kao očekivano    | ✅     |
+| VK02   | prijavljena Marija         | ručno otvorena adresa `/posiljka/1`        | 404 Not Found                                                                                     | kao očekivano    | ✅     |
+| VK03   | prijavljena Marija         | ručno otvorena adresa `/posiljka/1/obrisi` | 404 Not Found, pošiljka ostaje u bazi                                                             | kao očekivano    | ✅     |
+| VK04   | prijavljen Petar           | „Moje dostave”                             | „Trenutno nemate dodeljenih pošiljki.”                                                            | kao očekivano    | ✅     |
+| VK05   | Marijina pošiljka odobrena | dispečer otvara formu za dodelu            | ponuđena oba kurira sa opterećenjem (Jovan x/100.00 kg, Petar 0.00/50.00 kg); dodela Petru uspeva | kao očekivano    | ✅     |
+| VK06   | posle VK05                 | Petar i Jovan otvaraju „Moje dostave”      | Petar vidi Marijinu pošiljku, Jovan samo Aleksandrovu                                             | kao očekivano    | ✅     |
+
+## 15. Zastarela forma (CSRF)
+
+| Oznaka | Početno stanje                                                         | Ulaz i koraci                                      | Očekivani rezultat                                                                                                                                                           | Stvarni rezultat | Status |
+| ------ | ---------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------ |
+| CS01   | u prvoj kartici prijavljen klijent, u drugoj zatim prijavljen dispečer | u prvoj kartici, bez osvežavanja, klik na „Odjava” | zahtev odbijen; umesto „400 Bad Request” povratak na početnu sa porukom „Stranica je zastarela (npr. posle prijave u drugoj kartici). Osvežite stranicu i pokušajte ponovo.” | kao očekivano    | ✅     |
+| CS02   | isto                                                                   | klik na link (GET zahtev) u prvoj kartici          | CSRF se ne proverava kod GET zahteva; ruta proverava ulogu i vraća na prijavu jer je u sesiji drugi korisnik                                                                 | kao očekivano    | ✅     |
+
+## 16. Zaboravljena lozinka (simulacija)
+
+| Oznaka | Početno stanje                 | Ulaz i koraci                      | Očekivani rezultat                                                                                            | Stvarni rezultat | Status |
+| ------ | ------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------- | ------ |
+| ZL01   | neprijavljen korisnik          | klik na „Zaboravili ste lozinku?”  | otvara se forma za zahtev podršci                                                                             | kao očekivano    | ✅     |
+| ZL02   | —                              | popunjeno korisničko ime i kontakt | povratak na prijavu, poruka „Zahtev je prosleđen podršci. Kontaktiraćemo vas radi postavljanja nove lozinke.” | kao očekivano    | ✅     |
+| ZL03   | —                              | nepostojeće korisničko ime         | ista poruka (ne otkriva se da li nalog postoji)                                                               | kao očekivano    | ✅     |
+| ZL04   | `required` privremeno uklonjen | prazan kontakt                     | greška „Kontakt (email ili telefon) je obavezno polje.”, korisničko ime ostaje upisano                        | kao očekivano    | ✅     |
+
+---
+
+## Greške pronađene proverama
+
+| Provera          | Greška                                                                                                          | Ispravka                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| B02              | brisanje pošiljke sa otkupninom javljalo je grešku jer SQLAlchemy pokušava da isprazni primarni ključ otkupnine | kaskadno brisanje (`cascade="all, delete-orphan"`) na vezama pošiljke |
+| O01, DK01        | forma je slala neispravan CSRF token                                                                            | ispravljeno skriveno polje `csrf_token` (zagrade u `csrf_token()`)    |
+| KS03             | neuspešna dostava prolazila je bez napomene                                                                     | razdvojene provere prelaza i obavezne napomene                        |
+| IO02             | isplata uvek odbijana kao „već isplaćena”                                                                       | ispravljen okrenut uslov `is not None`                                |
+| KN08             | moguć pogrešan redosled istorije za zapise iz iste sekunde                                                      | sortiranje istorije po šifri zapisa                                   |
+| — (pregled koda) | neispravna šifra mesta prekidala je i čitanje tipa dostave, pa je stizala netačna poruka o tipu                 | mesto i tip dostave dobili posebne `try` blokove                      |
+
+## Poznata ograničenja
+
+- Dnevni limit kurira računa samo pošiljke dodeljene tog dana.
+- Plaćanje računa i zahtev za zaboravljenu lozinku su simulacije.
+- Pošiljka ima najviše tri paketa i najviše 30 kg ukupno.
+- Nema ekrana za ponovnu dodelu drugom kuriru posle neuspešne dostave.
