@@ -8,8 +8,8 @@
 </head>
 <body>
     {% include "_navigacija.html" %}
-    {% for poruka in get_flashed_messages() %}
-        <p class="poruka">{{ poruka }}</p>
+    {%  for kategorija, poruka in get_flashed_messages(with_categories=true) %}
+        <p class="poruka {{ kategorija }}">{{ poruka }}</p>
     {% endfor %}
 
     <main>

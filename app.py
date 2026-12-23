@@ -65,7 +65,7 @@ def pronadji_cenu(sifra_tipa_dostave, ukupno_kg):
 
 @app.errorhandler(CSRFError)
 def csrf_greska(e):
-    flash("Stranica je zastarela. Osvežite stranicu i pokušajte ponovo.")
+    flash("Stranica je zastarela. Osvežite stranicu i pokušajte ponovo.", "greska")
 
     return redirect(url_for("pocetna"), code=303)
 
@@ -190,7 +190,7 @@ def prijava():
                 flash(f"Dobro došli, {korisnik.ime}!")
                 return redirect(url_for("pocetna"), code=303)
 
-        flash("Pogrešno korisničko ime ili lozinka.")
+        flash("Pogrešno korisničko ime ili lozinka.", "greska")
     return render_template("prijava.html")
 
 
@@ -229,7 +229,7 @@ def zaboravljena_lozinka():
 @app.route("/moje-posiljke")
 def moje_posiljke():
     if session.get("uloga") != "klijent":
-        flash("Ova stranica je dostupna samo prijavljenim klijentima.")
+        flash("Ova stranica je dostupna samo prijavljenim klijentima.", "greska")
         return redirect(url_for("prijava"), code=303)
 
     upit = (db.select(Posiljka)
@@ -244,7 +244,7 @@ def moje_posiljke():
 @app.route("/nova-posiljka", methods=["GET", "POST"])
 def nova_posiljka():
     if session.get("uloga") != "klijent":
-        flash("Ova stranica je dostupna samo prijavljenim klijentima.")
+        flash("Ova stranica je dostupna samo prijavljenim klijentima.", "greska")
         return redirect(url_for("prijava"), code=303)
 
     mesta = db.session.scalars(
@@ -364,7 +364,7 @@ def nova_posiljka():
 @app.route("/posiljka/<int:sifra_posiljke>")
 def detalji_posiljke(sifra_posiljke):
     if session.get("uloga") != "klijent":
-        flash("Ova stranica je dostupna samo prijavljenim klijentima.")
+        flash("Ova stranica je dostupna samo prijavljenim klijentima.", "greska")
         return redirect(url_for("prijava"), code=303)
 
     posiljka = db.get_or_404(Posiljka, sifra_posiljke)
@@ -377,7 +377,7 @@ def detalji_posiljke(sifra_posiljke):
 @app.route("/posiljka/<int:sifra_posiljke>/obrisi", methods=["GET", "POST"])
 def obrisi_posiljku(sifra_posiljke):
     if session.get("uloga") != "klijent":
-        flash("Ova stranica je dostupna samo prijavljenim klijentima.")
+        flash("Ova stranica je dostupna samo prijavljenim klijentima.", "greska")
         return redirect(url_for("prijava"), code=303)
 
     posiljka = db.get_or_404(Posiljka, sifra_posiljke)
@@ -385,7 +385,7 @@ def obrisi_posiljku(sifra_posiljke):
         abort(404)
 
     if posiljka.trenutni_status.naziv_statusa != "Kreirana":
-        flash("Pošiljka se može obrisati samo dok je u statusu Kreirana.")
+        flash("Pošiljka se može obrisati samo dok je u statusu Kreirana.", "greska")
         return redirect(url_for("detalji_posiljke", sifra_posiljke=sifra_posiljke), code=303)
 
     if request.method == "POST":
@@ -396,7 +396,7 @@ def obrisi_posiljku(sifra_posiljke):
             db.session.commit()
         except SQLAlchemyError:
             db.session.rollback()
-            flash("Pošiljka nije obrisana zbog greške u bazi.")
+            flash("Pošiljka nije obrisana zbog greške u bazi.", "greska")
             return redirect(url_for("detalji_posiljke", sifra_posiljke=sifra_posiljke), code=303)
         flash(f"Pošiljka br. {sifra_posiljke} je obrisana.")
         return redirect(url_for("moje_posiljke"), code=303)
@@ -407,7 +407,7 @@ def obrisi_posiljku(sifra_posiljke):
 @app.route("/dispecer/posiljke")
 def dispecer_posiljke():
     if session.get("uloga") != "dispecer":
-        flash("Ova stranica je dostupna samo dispečerima.")
+        flash("Ova stranica je dostupna samo dispečerima.", "greska")
         return redirect(url_for("prijava"), code=303)
 
     sifra_statusa = request.args.get("status", type=int)
@@ -431,14 +431,14 @@ def dispecer_posiljke():
 @app.route("/dispecer/posiljka/<int:sifra_posiljke>/odobri", methods=["POST"])
 def odobri_posiljku(sifra_posiljke):
     if session.get("uloga") != "dispecer":
-        flash("Ova stranica je dostupna samo dispečerima.")
+        flash("Ova stranica je dostupna samo dispečerima.", "greska")
         return redirect(url_for("prijava"), code=303)
 
     posiljka = db.get_or_404(Posiljka, sifra_posiljke)
 
     if posiljka.trenutni_status.naziv_statusa != "Kreirana":
         flash(
-            f"Pošiljka br. {sifra_posiljke} nije u statusu Kreirana i ne može se odobriti.")
+            f"Pošiljka br. {sifra_posiljke} nije u statusu Kreirana i ne može se odobriti.", "greska")
         return redirect(url_for("dispecer_posiljke"), code=303)
 
     posiljka.sifra_dispecera = session["sifra"]
@@ -450,7 +450,7 @@ def odobri_posiljku(sifra_posiljke):
         db.session.commit()
     except SQLAlchemyError:
         db.session.rollback()
-        flash("Pošiljka nije odobrena zbog greške u bazi.")
+        flash("Pošiljka nije odobrena zbog greške u bazi.", "greska")
         return redirect(url_for("dispecer_posiljke"), code=303)
 
     flash(f"Pošiljka br. {sifra_posiljke} je odobrena.")
@@ -460,14 +460,14 @@ def odobri_posiljku(sifra_posiljke):
 @app.route("/dispecer/posiljka/<int:sifra_posiljke>/dodeli", methods=["POST"])
 def dodeli_kuriru(sifra_posiljke):
     if session.get("uloga") != "dispecer":
-        flash("Ova stranica je dostupna samo dispečerima.")
+        flash("Ova stranica je dostupna samo dispečerima.", "greska")
         return redirect(url_for("prijava"), code=303)
 
     posiljka = db.get_or_404(Posiljka, sifra_posiljke)
 
     if posiljka.trenutni_status.naziv_statusa != "Odobrena":
         flash(
-            f"Pošiljka br. {sifra_posiljke} nije u statusu Odobrena i ne može se dodeliti.")
+            f"Pošiljka br. {sifra_posiljke} nije u statusu Odobrena i ne može se dodeliti.", "greska")
         return redirect(url_for("dispecer_posiljke"), code=303)
 
     try:
@@ -476,14 +476,14 @@ def dodeli_kuriru(sifra_posiljke):
     except ValueError:
         kurir = None
     if kurir is None:
-        flash("Izabrani kurir ne postoji.")
+        flash("Izabrani kurir ne postoji.", "greska")
         return redirect(url_for("dispecer_posiljke"), code=303)
 
     vec_ima = opterecenje_kurira(kurir.sifra_kurira)
     if vec_ima + posiljka.ukupna_tezina > kurir.dnevni_limit_kg:
         flash(f"Kurir {kurir.ime} {kurir.prezime} ne može da preuzme pošiljku od "
               f"{posiljka.ukupna_tezina} kg: danas već ima {vec_ima} kg, "
-              f"a limit je {kurir.dnevni_limit_kg} kg.")
+              f"a limit je {kurir.dnevni_limit_kg} kg.", "greska")
         return redirect(url_for("dispecer_posiljke"), code=303)
 
     db.session.add(Dodela(posiljka=posiljka, kurir=kurir))
@@ -494,7 +494,7 @@ def dodeli_kuriru(sifra_posiljke):
         db.session.commit()
     except SQLAlchemyError:
         db.session.rollback()
-        flash("Pošiljka nije dodeljena zbog greške u bazi.")
+        flash("Pošiljka nije dodeljena zbog greške u bazi.", "greska")
         return redirect(url_for("dispecer_posiljke"), code=303)
 
     flash(
@@ -505,7 +505,7 @@ def dodeli_kuriru(sifra_posiljke):
 @app.route("/dispecer/posiljka/<int:sifra_posiljke>/otkazi", methods=["POST"])
 def otkazi_posiljku(sifra_posiljke):
     if session.get("uloga") != "dispecer":
-        flash("Ova stranica je dostupna samo dispečerima.")
+        flash("Ova stranica je dostupna samo dispečerima.", "greska")
         return redirect(url_for("prijava"), code=303)
 
     posiljka = db.get_or_404(Posiljka, sifra_posiljke)
@@ -514,9 +514,9 @@ def otkazi_posiljku(sifra_posiljke):
 
     if trenutni not in OTKAZIVI_STATUSI:
         flash(
-            f"Pošiljka br. {sifra_posiljke} je u statusu „{trenutni}” i ne može se otkazati.")
+            f"Pošiljka br. {sifra_posiljke} je u statusu „{trenutni}” i ne može se otkazati.", "greska")
     elif not razlog:
-        flash("Za otkazivanje morate upisati razlog")
+        flash("Za otkazivanje morate upisati razlog", "greska")
     else:
         db.session.add(IstorijaStatusa(posiljka=posiljka,
                        status=status_po_nazivu("Otkazana"), napomena=razlog))
@@ -526,7 +526,7 @@ def otkazi_posiljku(sifra_posiljke):
         flash(f"Pošiljka br. {sifra_posiljke} je otkazana.")
     except SQLAlchemyError:
         db.session.rollback()
-        flash("Pošiljka nije otkazana zbog greške u bazi.")
+        flash("Pošiljka nije otkazana zbog greške u bazi.", "greska")
 
     return redirect(url_for("dispecer_posiljke"), code=303)
 
@@ -534,7 +534,7 @@ def otkazi_posiljku(sifra_posiljke):
 @app.route("/dispecer/otkupnine")
 def dispecer_otkupnine():
     if session.get("uloga") != "dispecer":
-        flash("Ova stranica je dostupna samo dispečerima.")
+        flash("Ova stranica je dostupna samo dispečerima.", "greska")
         return redirect(url_for("prijava"), code=303)
 
     upit = (db.select(Otkupnina)
@@ -548,16 +548,17 @@ def dispecer_otkupnine():
 @app.route("/dispecer/otkupnina/<int:sifra_posiljke>/isplati", methods=["POST"])
 def isplati_otkupninu(sifra_posiljke):
     if session.get("uloga") != "dispecer":
-        flash("Ova stranica je dostupna samo dispečerima.")
+        flash("Ova stranica je dostupna samo dispečerima.", "greska")
         return redirect(url_for("prijava"), code=303)
 
     otkupnina = db.get_or_404(Otkupnina, sifra_posiljke)
 
     if otkupnina.datum_naplate is None:
         flash(
-            f"Otkupnina za pošiljku br. {sifra_posiljke} još nije naplaćena od primaoca.")
+            f"Otkupnina za pošiljku br. {sifra_posiljke} još nije naplaćena od primaoca.", "greska")
     elif otkupnina.datum_isplate is not None:
-        flash(f"Otkupnina za pošiljku br. {sifra_posiljke} je već isplaćena.")
+        flash(
+            f"Otkupnina za pošiljku br. {sifra_posiljke} je već isplaćena.", "greska")
     else:
         otkupnina.datum_isplate = datetime.now()
         try:
@@ -566,7 +567,7 @@ def isplati_otkupninu(sifra_posiljke):
                   f"{otkupnina.posiljka.klijent.ime} {otkupnina.posiljka.klijent.prezime}.")
         except SQLAlchemyError:
             db.session.rollback()
-            flash("Isplata nije sačuvana zbog greške u bazi.")
+            flash("Isplata nije sačuvana zbog greške u bazi.", "greska")
 
     return redirect(url_for("dispecer_otkupnine"), code=303)
 
@@ -574,7 +575,7 @@ def isplati_otkupninu(sifra_posiljke):
 @app.route("/kurir/posiljke")
 def kurir_posiljke():
     if session.get("uloga") != "kurir":
-        flash("Ova stranica je dostupna samo kuririma.")
+        flash("Ova stranica je dostupna samo kuririma.", "greska")
         return redirect(url_for("prijava"), code=303)
 
     dodele = db.session.scalars(
@@ -590,7 +591,7 @@ def kurir_posiljke():
 @app.route("/kurir/posiljka/<int:sifra_posiljke>/status", methods=["POST"])
 def promeni_status(sifra_posiljke):
     if session.get("uloga") != "kurir":                          # samo kurir
-        flash("Ova stranica je dostupna samo kuririma.")
+        flash("Ova stranica je dostupna samo kuririma.", "greska")
         return redirect(url_for("prijava"), code=303)
 
     posiljka = db.get_or_404(Posiljka, sifra_posiljke)
@@ -603,11 +604,12 @@ def promeni_status(sifra_posiljke):
     napomena = request.form.get("napomena", "").strip() or None
 
     if novi not in DOZVOLJENI_PRELAZI.get(trenutni, []):
-        flash(f"Prelaz iz statusa „{trenutni}” u „{novi}” nije dozvoljen.")
+        flash(
+            f"Prelaz iz statusa „{trenutni}” u „{novi}” nije dozvoljen.", "greska")
         return redirect(url_for("kurir_posiljke"), code=303)
 
     if novi == "Neuspešna dostava" and not napomena:
-        flash("Za neuspešnu dostavu morate upisati razlog u napomenu.")
+        flash("Za neuspešnu dostavu morate upisati razlog u napomenu.", "greska")
         return redirect(url_for("kurir_posiljke"), code=303)
 
     db.session.add(IstorijaStatusa(posiljka=posiljka,
@@ -628,12 +630,12 @@ def promeni_status(sifra_posiljke):
         db.session.commit()
     except SQLAlchemyError:
         db.session.rollback()
-        flash("Status nije promenjen zbog greške u bazi.")
+        flash("Status nije promenjen zbog greške u bazi.", "greska")
         return redirect(url_for("kurir_posiljke"), code=303)
 
-    if vracena:                                                       # posebna poruka za vraćanje
+    if vracena:
         flash(f"Pošiljka br. {sifra_posiljke}: {MAX_POKUSAJA_DOSTAVE}. neuspešna dostava, "
-              "pošiljka se vraća pošiljaocu.")
+              "pošiljka se vraća pošiljaocu.", "greska")
     else:
         flash(f"Pošiljka br. {sifra_posiljke}: status promenjen u „{novi}”.")
     return redirect(url_for("kurir_posiljke"), code=303)
@@ -642,7 +644,7 @@ def promeni_status(sifra_posiljke):
 @app.route("/posiljka/<int:sifra_posiljke>/plati", methods=["POST"])
 def plati_racun(sifra_posiljke):
     if session.get("uloga") != "klijent":
-        flash("Ova stranica je dostupna samo prijavljenim klijentima.")
+        flash("Ova stranica je dostupna samo prijavljenim klijentima.", "greska")
         return redirect(url_for("prijava"), code=303)
 
     posiljka = db.get_or_404(Posiljka, sifra_posiljke)
@@ -650,9 +652,9 @@ def plati_racun(sifra_posiljke):
         abort(404)
 
     if posiljka.datum_odobrenja is None:
-        flash("Račun možete platiti tek kada dispečer odobri pošiljku.")
+        flash("Račun možete platiti tek kada dispečer odobri pošiljku.", "greska")
     elif posiljka.racun.datum_uplate is not None:
-        flash("Račun za ovu pošiljku je već plaćen.")
+        flash("Račun za ovu pošiljku je već plaćen.", "greska")
     else:
         posiljka.racun.datum_uplate = datetime.now()
         try:
@@ -660,6 +662,6 @@ def plati_racun(sifra_posiljke):
             flash(f"Račun od {posiljka.racun.iznos} din je plaćen.")
         except SQLAlchemyError:
             db.session.rollback()
-            flash("Plaćanje nije sačuvano zbog greške u bazi.")
+            flash("Plaćanje nije sačuvano zbog greške u bazi.", "greska")
 
     return redirect(url_for("detalji_posiljke", sifra_posiljke=sifra_posiljke), code=303)

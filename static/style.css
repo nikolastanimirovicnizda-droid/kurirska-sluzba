@@ -102,4 +102,10 @@ form[action$="/dodeli"] button,
 form[action$="/status"] button { background: #1e5fa8; }     
 
 form[action$="/otkazi"] button,
-form[action$="/obrisi"] button { background: #c62828; }      
+form[action$="/obrisi"] button { background: #c62828; }
+
+.poruka.greska {
+    background: #fdecea;
+    border-left-color: #c62828;
+    color: #8e1b1b;
+}
